@@ -15,8 +15,8 @@ export default function useClashData(type = "players") {
       case "cardSummary":
         filePath = "data/processed/card_summary.json";
         break;
-      case "deckSummary":
-        filePath = "data/processed/deck_summary.json";
+      case "crownsummary":
+        filePath = "data/processed/crown_diff_per_arena.json";
         break;
       case "arenaStats":
         filePath = "data/processed/daily_stats.json";
