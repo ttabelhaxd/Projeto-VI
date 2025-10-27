@@ -209,7 +209,7 @@ export default function CrownsArena() {
                   : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
               }`}
             >
-              {arenaNameMap[d.arena]}
+              {arenaNameMap[d .arena]}
             </button>
           ))}
         </div>

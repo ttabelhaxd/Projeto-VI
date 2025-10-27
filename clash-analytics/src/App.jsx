@@ -5,6 +5,7 @@ import CardUseRate from "./pages/CardUseRate";
 import DeckWinRate from "./pages/DeckWinRate";
 import DeckUseRate from "./pages/DeckUseRate";
 import ArenaStats from "./pages/ArenaStats";
+import Home from "./pages/Home";
 
 export default function App() {
   return (
@@ -13,7 +14,8 @@ export default function App() {
         <NavBar />
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <Routes>
-            <Route path="/" element={<Navigate to="/card-userate" replace />} />
+            <Route path="/" element={<Navigate to="/home" replace />} />
+            <Route path="/home" element={<Home />} />
             <Route path="/crowns-arena" element={<CrownsArena />} />
             <Route path="/card-userate" element={<CardUseRate />} />
             <Route path="/deck-winrate" element={<DeckWinRate />} />
