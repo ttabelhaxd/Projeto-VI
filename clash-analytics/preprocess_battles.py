@@ -2,7 +2,7 @@ import pandas as pd
 from pathlib import Path
 import json
 
-DATA_FILE = Path("BattlesStaging_01042021_WL_tagged.csv")
+DATA_FILE = Path("/data/BattlesStaging_01042021_WL_tagged.csv")
 OUT_DIR = Path("processed")
 OUT_DIR.mkdir(exist_ok=True)
 
