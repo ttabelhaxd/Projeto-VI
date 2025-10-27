@@ -1,12 +1,24 @@
-// src/pages/CardWinRate.jsx
+// src/pages/CrownsArena.jsx
 import { useEffect, useRef, useState } from "react";
 import * as d3 from "d3";
 import useClashData from "../hooks/useClashData";
 
-export default function CardWinRate() {
+export default function CrownsArena() {
   const { data, loading, error } = useClashData("crownsummary");
   const ref = useRef();
   const [selectedArenas, setSelectedArenas] = useState([]);
+
+  // Criar mapeamento de IDs para nomes sequenciais
+  const getArenaNameMap = () => {
+    const sortedArenas = [...new Set(data.map(d => d.arena))].sort();
+    const arenaMap = {};
+    sortedArenas.forEach((arenaId, index) => {
+      arenaMap[arenaId] = `Arena ${index + 1}`;
+    });
+    return arenaMap;
+  };
+
+  const arenaNameMap = getArenaNameMap();
 
   useEffect(() => {
     if (!data.length) return;
@@ -14,7 +26,7 @@ export default function CardWinRate() {
     d3.select(ref.current).selectAll("*").remove();
 
     const margin = { top: 40, right: 80, bottom: 60, left: 60 };
-    const width = 800 - margin.left - margin.right;
+    const width = 1200 - margin.left - margin.right;
     const height = 400 - margin.top - margin.bottom;
 
     const svg = d3.select(ref.current)
@@ -26,7 +38,7 @@ export default function CardWinRate() {
     // Filter data for selected arenas or use all if none selected
     const filteredData = selectedArenas.length > 0 
       ? data.filter(d => selectedArenas.includes(d.arena))
-      : data.slice(0, 20); // Limit to first 20 arenas if none selected
+      : data.slice(0, 14); // Limit to first 20 arenas if none selected
 
     // Prepare data for line chart
     const crownTypes = ['crown_1_percentage', 'crown_2_percentage', 'crown_3_percentage'];
@@ -41,10 +53,14 @@ export default function CardWinRate() {
       'crown_3_percentage': '#ef4444'  // red
     };
 
-    // Create scales
-    const x = d3.scaleLinear()
-      .domain(d3.extent(filteredData, d => d.arena))
-      .range([0, width]);
+    // Criar array ordenada de arenas para o eixo X
+    const sortedArenas = [...new Set(filteredData.map(d => d.arena))].sort();
+    
+    // Criar escala de ponto para o eixo X com nomes sequenciais
+    const x = d3.scalePoint()
+      .domain(sortedArenas.map(arenaId => arenaNameMap[arenaId]))
+      .range([0, width])
+      .padding(0.5);
 
     const y = d3.scaleLinear()
       .domain([0, 100])
@@ -74,7 +90,7 @@ export default function CardWinRate() {
 
     // Create line generators for each crown type
     const line = d3.line()
-      .x(d => x(d.arena))
+      .x(d => x(arenaNameMap[d.arena]))
       .y(d => y(d.value))
       .curve(d3.curveMonotoneX);
 
@@ -98,7 +114,7 @@ export default function CardWinRate() {
         .enter()
         .append("circle")
         .attr("class", `dot-${crownType}`)
-        .attr("cx", d => x(d.arena))
+        .attr("cx", d => x(arenaNameMap[d.arena]))
         .attr("cy", d => y(d.value))
         .attr("r", 4)
         .attr("fill", crownColors[crownType])
@@ -116,7 +132,7 @@ export default function CardWinRate() {
       .attr("y", 40)
       .attr("fill", "#cbd5e1")
       .style("text-anchor", "middle")
-      .text("Arena ID");
+      .text("Arena");
 
     svg.append("g")
       .call(d3.axisLeft(y))
@@ -161,7 +177,7 @@ export default function CardWinRate() {
       .style("fill", "#f1f5f9")
       .text("Crown Difference Distribution by Arena");
 
-  }, [data, selectedArenas]);
+  }, [data, selectedArenas, arenaNameMap]);
 
   // Arena selection handler
   const handleArenaSelect = (arena) => {
@@ -193,13 +209,13 @@ export default function CardWinRate() {
                   : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
               }`}
             >
-              Arena {d.arena}
+              {arenaNameMap[d.arena]}
             </button>
           ))}
         </div>
         {selectedArenas.length === 0 && (
           <p className="text-yellow-400 text-sm mt-2">
-            Showing first 20 arenas. Select specific arenas to filter.
+            Showing all the arenas. Select specific arenas to filter.
           </p>
         )}
       </div>

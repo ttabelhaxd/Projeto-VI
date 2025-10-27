@@ -6,7 +6,7 @@ const NavBar = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const navItems = [
-    { path: "/card-winrate", label: "Card Win Rate", icon: "📈" },
+    { path: "/crowns-arena", label: "Crowns Per Arena", icon: "👑" },
     { path: "/card-userate", label: "Card Use Rate", icon: "🎯" },
     { path: "/deck-winrate", label: "Deck Win Rate", icon: "🃏" },
     { path: "/deck-userate", label: "Deck Use Rate", icon: "👥" },
