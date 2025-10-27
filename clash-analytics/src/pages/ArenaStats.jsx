@@ -1,3 +1,4 @@
+// src/pages/ArenaStats.jsx
 import { useEffect, useRef, useState } from "react";
 import * as d3 from "d3";
 import useClashData from "../hooks/useClashData";
@@ -9,6 +10,7 @@ export default function ArenaStats() {
   const [selectedArenas, setSelectedArenas] = useState([]);
   const [allArenas, setAllArenas] = useState([]);
   const [showFilters, setShowFilters] = useState(false);
+  const [arenaNameMap, setArenaNameMap] = useState({});
 
   // Initialize arenas when data loads
   useEffect(() => {
@@ -21,24 +23,29 @@ export default function ArenaStats() {
       arena: d.arena
     }));
 
-    // Get all unique arenas
-    const arenas = [...new Set(parsedData.map(d => `Arena ${d.arena}`))].sort((a, b) => {
-      const aNum = parseInt(a.replace("Arena ", ""));
-      const bNum = parseInt(b.replace("Arena ", ""));
-      return aNum - bNum;
+    // Get all unique arenas and create sequential names
+    const uniqueArenas = [...new Set(parsedData.map(d => d.arena))].sort((a, b) => a - b);
+    
+    // Create mapping from original IDs to sequential names
+    const nameMapping = {};
+    const sequentialArenas = uniqueArenas.map((arenaId, index) => {
+      const sequentialName = `Arena ${index + 1}`;
+      nameMapping[arenaId] = sequentialName;
+      return sequentialName;
     });
 
-    setAllArenas(arenas);
+    setArenaNameMap(nameMapping);
+    setAllArenas(sequentialArenas);
     
     // Initialize selected arenas with all arenas if empty
     if (selectedArenas.length === 0) {
-      setSelectedArenas(arenas);
+      setSelectedArenas(sequentialArenas);
     }
   }, [data]);
 
   // Main chart rendering effect
   useEffect(() => {
-    if (!data || !data.length || selectedArenas.length === 0) {
+    if (!data || !data.length || selectedArenas.length === 0 || Object.keys(arenaNameMap).length === 0) {
       // Clear chart if no data or no selected arenas
       d3.select(svgRef.current).selectAll("*").remove();
       
@@ -68,27 +75,34 @@ export default function ArenaStats() {
       arena: d.arena
     }));
 
-    // Filter and aggregate data based on selected arenas
+    // Create reverse mapping from sequential name to original ID
+    const reverseNameMap = {};
+    Object.keys(arenaNameMap).forEach(originalId => {
+      reverseNameMap[arenaNameMap[originalId]] = originalId;
+    });
+
+    // Filter data based on selected arenas (using original IDs)
     const filteredData = parsedData.filter(d => 
-      selectedArenas.includes(`Arena ${d.arena}`)
+      selectedArenas.includes(arenaNameMap[d.arena])
     );
 
-    // Aggregate per arena
+    // Aggregate per arena using sequential names
     const arenaMap = filteredData.reduce((acc, d) => {
-      const arena = `Arena ${d.arena}`;
-      if (!acc[arena]) acc[arena] = { totalDuration: 0, matches: 0 };
-      acc[arena].totalDuration += (d.avg_duration || 0) * (d.matches || 0);
-      acc[arena].matches += d.matches || 0;
+      const arenaName = arenaNameMap[d.arena];
+      if (!acc[arenaName]) acc[arenaName] = { totalDuration: 0, matches: 0 };
+      acc[arenaName].totalDuration += (d.avg_duration || 0) * (d.matches || 0);
+      acc[arenaName].matches += d.matches || 0;
       return acc;
     }, {});
 
-    const chartData = Object.entries(arenaMap).map(([arena, vals]) => ({
-      arena,
+    const chartData = Object.entries(arenaMap).map(([arenaName, vals]) => ({
+      arena: arenaName,
+      arenaOriginal: reverseNameMap[arenaName], // Keep original for reference if needed
       avgDuration: vals.matches ? vals.totalDuration / vals.matches : 0,
       matches: vals.matches
     }));
 
-    // Sort arenas numerically by number
+    // Sort arenas numerically by sequential number
     chartData.sort((a, b) => {
       const aNum = parseInt(a.arena.replace("Arena ", ""));
       const bNum = parseInt(b.arena.replace("Arena ", ""));
@@ -430,7 +444,7 @@ export default function ArenaStats() {
       .style("font-weight", "600")
       .style("fill", "#374151")
       .text(viewMode === "duration" ? "Duration Scale" : "Match Count Scale");
-  }, [data, viewMode, selectedArenas, allArenas]);
+  }, [data, viewMode, selectedArenas, allArenas, arenaNameMap]);
 
   // Filter handlers
   const handleSelectAll = () => {
