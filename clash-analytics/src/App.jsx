@@ -12,15 +12,22 @@ export default function App() {
     <Router>
       <div className="min-h-screen bg-gray-50">
         <NavBar />
-        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <main>
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
           <Routes>
-            <Route path="/" element={<Navigate to="/home" replace />} />
-            <Route path="/home" element={<Home />} />
             <Route path="/crowns-arena" element={<CrownsArena />} />
             <Route path="/card-userate" element={<CardUseRate />} />
             <Route path="/deck-winrate" element={<DeckWinRate />} />
             <Route path="/deck-userate" element={<DeckUseRate />} />
             <Route path="/arena-stats" element={<ArenaStats />} />
+          </Routes>
+          </div>
+
+          <Routes>
+            <Route path="/" element={<Navigate to="/home" replace />} />
+            <Route path="/home" element={<Home />} />
+           
           </Routes>
         </main>
       </div>
