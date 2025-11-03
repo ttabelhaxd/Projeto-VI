@@ -8,10 +8,10 @@ export default function CardUseRate() {
   const scatterRef = useRef();
   const modalRef = useRef();
   const [topN, setTopN] = useState(0);
-  const [showTable, setShowTable] = useState(false);
   const [selectedCard, setSelectedCard] = useState(null);
   const [selectedArenas, setSelectedArenas] = useState([]);
   const [availableArenas, setAvailableArenas] = useState([]);
+  const [sortConfig, setSortConfig] = useState({ key: 'usage_rate', direction: 'desc' });
 
   // Debug data structure
   useEffect(() => {
@@ -87,6 +87,7 @@ export default function CardUseRate() {
           if (!cardMap.has(cardKey)) {
             cardMap.set(cardKey, {
               card: cardKey,
+              card_image: item.card_image, // Include card image
               total_usage: 0,
               total_wins: 0,
               weighted_usage_sum: 0,
@@ -152,15 +153,69 @@ export default function CardUseRate() {
 
   const filteredData = getFilteredData();
 
-  useEffect(() => {
-    if (!filteredData.length || topN === 0) return;
+  // Sort data based on current sort configuration
+  const getSortedData = () => {
+    if (!filteredData.length) return [];
+    
+    const sortedData = [...filteredData].sort((a, b) => {
+      let aValue, bValue;
+      
+      switch (sortConfig.key) {
+        case 'card':
+          aValue = a.card.toLowerCase();
+          bValue = b.card.toLowerCase();
+          break;
+        case 'usage_rate':
+          aValue = a.usage_rate;
+          bValue = b.usage_rate;
+          break;
+        case 'win_rate':
+          aValue = a.win_rate;
+          bValue = b.win_rate;
+          break;
+        case 'total_usage':
+          aValue = a.total_usage;
+          bValue = b.total_usage;
+          break;
+        default:
+          aValue = a.usage_rate;
+          bValue = b.usage_rate;
+      }
+      
+      if (aValue < bValue) {
+        return sortConfig.direction === 'asc' ? -1 : 1;
+      }
+      if (aValue > bValue) {
+        return sortConfig.direction === 'asc' ? 1 : -1;
+      }
+      return 0;
+    });
+    
+    return topN === filteredData.length ? sortedData : sortedData.slice(0, topN);
+  };
 
-    // Show all cards by default, or topN if user selects a filter
-    const displayCards = topN === filteredData.length ? filteredData : filteredData.slice(0, topN);
+  const sortedData = getSortedData();
+
+  // Handle sort click
+  const handleSort = (key) => {
+    setSortConfig(prevConfig => ({
+      key,
+      direction: prevConfig.key === key && prevConfig.direction === 'asc' ? 'desc' : 'asc'
+    }));
+  };
+
+  // Get sort indicator
+  const getSortIndicator = (key) => {
+    if (sortConfig.key !== key) return '↕️';
+    return sortConfig.direction === 'asc' ? '↑' : '↓';
+  };
+
+  useEffect(() => {
+    if (!sortedData.length || topN === 0) return;
 
     // Scatter plot data - inverted axes
-    const useRates = displayCards.map(d => d.usage_rate);
-    const winRates = displayCards.map(d => d.win_rate);
+    const useRates = sortedData.map(d => d.usage_rate);
+    const winRates = sortedData.map(d => d.win_rate);
 
     d3.select(scatterRef.current).selectAll("*").remove();
 
@@ -184,7 +239,7 @@ export default function CardUseRate() {
     // Add circles for each card - inverted coordinates
     svg.append("g")
       .selectAll("circle")
-      .data(displayCards)
+      .data(sortedData)
       .join("circle")
       .attr("cx", d => x(d.usage_rate))  // Use Rate on X
       .attr("cy", d => y(d.win_rate))    // Win Rate on Y
@@ -273,7 +328,7 @@ export default function CardUseRate() {
       .style("stroke-dasharray", "3,3")
       .style("opacity", 0.2);
 
-  }, [filteredData, topN, selectedArenas, arenaNameMap]);
+  }, [sortedData, topN, selectedArenas, arenaNameMap]);
 
   // Arena selection handler - same as CrownsArena
   const handleArenaSelect = (arena) => {
@@ -359,62 +414,102 @@ export default function CardUseRate() {
       </div>
 
       {filteredData.length > 0 && (
-        <>
-          <button
-            onClick={() => setShowTable(!showTable)}
-            className="mt-6 bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded shadow transition-colors"
-          >
-            {showTable ? "Hide Details" : "Show Details"}
-          </button>
-
-          {showTable && (
-            <div className="mt-4 overflow-x-auto">
-              <table className="table-auto w-full text-gray-800 border border-gray-300">
-                <thead className="bg-gray-100">
-                  <tr>
-                    <th className="px-4 py-2 border border-gray-300">Card</th>
-                    <th className="px-4 py-2 border border-gray-300">Use Rate (%)</th>
-                    <th className="px-4 py-2 border border-gray-300">Win Rate (%)</th>
-                    {selectedArenas.length > 0 && (
-                      <>
-                        <th className="px-4 py-2 border border-gray-300">Arenas</th>
-                        <th className="px-4 py-2 border border-gray-300">Total Usage</th>
-                      </>
-                    )}
-                    <th className="px-4 py-2 border border-gray-300">Detail</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(topN === filteredData.length ? filteredData : filteredData.slice(0, topN)).map((card, index) => (
-                    <tr key={card.card || index} className="hover:bg-gray-50">
-                      <td className="border border-gray-300 px-4 py-2">{card.card}</td>
-                      <td className="border border-gray-300 px-4 py-2">{card.usage_rate}</td>
-                      <td className="border border-gray-300 px-4 py-2">{card.win_rate}</td>
-                      {selectedArenas.length > 0 && (
-                        <>
-                          <td className="border border-gray-300 px-4 py-2 text-sm">
-                            {card.arenas ? card.arenas.map(a => arenaNameMap[a]).join(', ') : 'Multiple'}
-                          </td>
-                          <td className="border border-gray-300 px-4 py-2 text-sm">
-                            {card.total_usage?.toLocaleString() || 'N/A'}
-                          </td>
-                        </>
-                      )}
-                      <td className="border border-gray-300 px-4 py-2">
-                        <button
-                          onClick={() => openDetailModal(card)}
-                          className="bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded shadow transition-colors"
-                        >
-                          Details
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+        <div className="mt-6">
+          <div className="mb-4 flex justify-between items-center">
+            <h2 className="text-xl font-bold text-gray-800">Card Details</h2>
+            <div className="text-sm text-gray-600">
+              Showing {sortedData.length} of {filteredData.length} cards
+              {sortConfig.key && (
+                <span className="ml-2">
+                  (Sorted by {sortConfig.key.replace('_', ' ')} {sortConfig.direction === 'asc' ? '↑' : '↓'})
+                </span>
+              )}
             </div>
-          )}
-        </>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="table-auto w-full text-gray-800 border border-gray-300">
+              <thead className="bg-gray-100">
+                <tr>
+                  <th className="px-4 py-2 border border-gray-300 w-16">Image</th>
+                  <th 
+                    className="px-4 py-2 border border-gray-300 cursor-pointer hover:bg-gray-200 transition-colors"
+                    onClick={() => handleSort('card')}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span>Card</span>
+                      <span className="text-xs">{getSortIndicator('card')}</span>
+                    </div>
+                  </th>
+                  <th 
+                    className="px-4 py-2 border border-gray-300 cursor-pointer hover:bg-gray-200 transition-colors"
+                    onClick={() => handleSort('usage_rate')}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span>Use Rate (%)</span>
+                      <span className="text-xs">{getSortIndicator('usage_rate')}</span>
+                    </div>
+                  </th>
+                  <th 
+                    className="px-4 py-2 border border-gray-300 cursor-pointer hover:bg-gray-200 transition-colors"
+                    onClick={() => handleSort('win_rate')}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span>Win Rate (%)</span>
+                      <span className="text-xs">{getSortIndicator('win_rate')}</span>
+                    </div>
+                  </th>
+                  {selectedArenas.length > 0 && (
+                    <th 
+                      className="px-4 py-2 border border-gray-300 cursor-pointer hover:bg-gray-200 transition-colors"
+                      onClick={() => handleSort('total_usage')}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span>Total Usage</span>
+                        <span className="text-xs">{getSortIndicator('total_usage')}</span>
+                      </div>
+                    </th>
+                  )}
+                  <th className="px-4 py-2 border border-gray-300">Detail</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sortedData.map((card, index) => (
+                  <tr key={card.card || index} className="hover:bg-gray-50">
+                    <td className="border border-gray-300 px-2 py-2">
+                      {card.card_image && (
+                        <img 
+                          src={card.card_image} 
+                          alt={card.card}
+                          className="w-12 h-12 object-contain mx-auto"
+                          onError={(e) => {
+                            e.target.style.display = 'none';
+                          }}
+                        />
+                      )}
+                    </td>
+                    <td className="border border-gray-300 px-4 py-2 font-medium">{card.card}</td>
+                    <td className="border border-gray-300 px-4 py-2">{card.usage_rate}</td>
+                    <td className="border border-gray-300 px-4 py-2">{card.win_rate}</td>
+                    {selectedArenas.length > 0 && (
+                      <td className="border border-gray-300 px-4 py-2 text-sm">
+                        {card.total_usage?.toLocaleString() || 'N/A'}
+                      </td>
+                    )}
+                    <td className="border border-gray-300 px-4 py-2">
+                      <button
+                        onClick={() => openDetailModal(card)}
+                        className="bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded shadow transition-colors"
+                      >
+                        Details
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
       )}
 
       {selectedCard && (
@@ -426,10 +521,22 @@ export default function CardUseRate() {
             >
               ✕
             </button>
-            <h2 className="text-xl font-bold text-gray-800 mb-4">
-              {selectedCard.card}
-              {selectedArenas.length > 0 && ` - ${selectedArenas.length} Arena${selectedArenas.length > 1 ? 's' : ''}`}
-            </h2>
+            <div className="flex items-center mb-4">
+              {selectedCard.card_image && (
+                <img 
+                  src={selectedCard.card_image} 
+                  alt={selectedCard.card}
+                  className="w-16 h-16 object-contain mr-4"
+                  onError={(e) => {
+                    e.target.style.display = 'none';
+                  }}
+                />
+              )}
+              <h2 className="text-xl font-bold text-gray-800">
+                {selectedCard.card}
+                {selectedArenas.length > 0 && ` - ${selectedArenas.length} Arena${selectedArenas.length > 1 ? 's' : ''}`}
+              </h2>
+            </div>
             
             <div className="mb-4 p-3 bg-blue-50 rounded border border-blue-200">
               <p className="text-sm text-blue-800">

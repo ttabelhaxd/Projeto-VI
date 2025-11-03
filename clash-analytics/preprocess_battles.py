@@ -90,10 +90,11 @@ def parse_cards(s):
 df['winner_cards'] = df['winner.cards.list'].apply(parse_cards)
 df['loser_cards'] = df['loser.cards.list'].apply(parse_cards)
 
-# Load card names
-print("Loading card names...")
-df_cards = pd.read_csv(CARD_FILE, usecols=['team.card1.id', 'team.card1.name'])
+# Load card names and images
+print("Loading card names and images...")
+df_cards = pd.read_csv(CARD_FILE, usecols=['team.card1.id', 'team.card1.name', 'team.card1.image'])
 card_name_map = dict(zip(df_cards['team.card1.id'].astype(str), df_cards['team.card1.name']))
+card_image_map = dict(zip(df_cards['team.card1.id'].astype(str), df_cards['team.card1.image']))
 
 # Compute global card statistics
 print("Computing global card statistics...")
@@ -111,16 +112,17 @@ card_summary = cards_df.groupby('card').agg(
     wins=('win', 'sum')
 ).reset_index()
 
-# Map card names and compute rates
+# Map card names, images and compute rates
 card_summary['card_name'] = card_summary['card'].map(card_name_map)
+card_summary['card_image'] = card_summary['card'].map(card_image_map)
 
 # CORRECT: Global usage rate as percentage of decks (not matches)
 total_decks_global = total_matches * 2  # Each match has 2 decks
 card_summary['usage_rate'] = (card_summary['usage'] / total_decks_global * 100).round(2)
 card_summary['win_rate'] = (card_summary['wins'] / card_summary['usage'] * 100).round(2)
 
-# Select and rename columns
-card_summary = card_summary[['card_name', 'usage_rate', 'win_rate']].rename(columns={'card_name': 'card'})
+# Select and rename columns - NOW INCLUDES IMAGE
+card_summary = card_summary[['card_name', 'card_image', 'usage_rate', 'win_rate']].rename(columns={'card_name': 'card'})
 card_summary.to_json(OUT_DIR / "card_summary.json", orient='records')
 
 # Free up memory
@@ -177,8 +179,9 @@ for arena in arenas:
     arena_card_summary['arena'] = arena
     arena_card_summary['total_decks'] = arena_decks
     
-    # Add card names
+    # Add card names and images
     arena_card_summary['card_name'] = arena_card_summary['card'].map(card_name_map)
+    arena_card_summary['card_image'] = arena_card_summary['card'].map(card_image_map)
     
     all_arena_cards.append(arena_card_summary)
     
@@ -190,8 +193,8 @@ for arena in arenas:
 print("Combining arena data...")
 card_arena_summary = pd.concat(all_arena_cards, ignore_index=True)
 
-# Select final columns and sort
-card_arena_summary = card_arena_summary[['arena', 'card', 'card_name', 'usage', 'wins', 'win_rate', 'usage_rate', 'total_decks']]
+# Select final columns and sort - NOW INCLUDES IMAGE
+card_arena_summary = card_arena_summary[['arena', 'card', 'card_name', 'card_image', 'usage', 'wins', 'win_rate', 'usage_rate', 'total_decks']]
 card_arena_summary = card_arena_summary.sort_values(['arena', 'usage'], ascending=[True, False])
 
 # Save to JSON
