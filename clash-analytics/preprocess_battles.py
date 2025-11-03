@@ -1,14 +1,22 @@
 import pandas as pd
 from pathlib import Path
 import json
+import gc
 
-DATA_FILE = Path("/data/BattlesStaging_01042021_WL_tagged.csv")
-OUT_DIR = Path("processed")
+# File paths
+DATA_FILE = Path("data/BattlesStaging_01042021_WL_tagged.csv")
+CARD_FILE = Path("data/CardMasterListSeason18_12082020.xls")
+
+OUT_DIR = Path("data/processed")
 OUT_DIR.mkdir(exist_ok=True)
 
+# Load data
+print("Loading data...")
 df = pd.read_csv(DATA_FILE)
+print(f"Loaded {len(df)} matches")
 
 # --- Clean datetime ---
+print("Cleaning data...")
 df['battleTime'] = pd.to_datetime(df['battleTime'], errors='coerce')
 df = df.dropna(subset=['battleTime'])
 df['date'] = df['battleTime'].dt.date
@@ -20,15 +28,9 @@ df['arena'] = df['arena.id'].fillna(0).astype(int)
 df['duration'] = 120 + (df['winner.crowns'].fillna(0) + df['loser.crowns'].fillna(0)) * 45
 
 # --- Crown Difference Analysis ---
-# Calculate crown difference for each match
+print("Processing crown difference analysis...")
 df['crown_difference'] = abs(df['winner.crowns'] - df['loser.crowns'])
 
-# Count games by crown difference
-crown_diff_summary = df['crown_difference'].value_counts().reset_index()
-crown_diff_summary.columns = ['crown_difference', 'count']
-crown_diff_summary = crown_diff_summary.sort_values('crown_difference')
-
-# Calculate win rates by crown difference
 crown_diff_analysis = df.groupby('crown_difference').agg(
     total_matches=('crown_difference', 'count'),
     avg_winner_crowns=('winner.crowns', 'mean'),
@@ -38,17 +40,13 @@ crown_diff_analysis = df.groupby('crown_difference').agg(
 crown_diff_analysis['avg_winner_crowns'] = crown_diff_analysis['avg_winner_crowns'].round(2)
 crown_diff_analysis['avg_loser_crowns'] = crown_diff_analysis['avg_loser_crowns'].round(2)
 crown_diff_analysis['avg_duration'] = crown_diff_analysis['avg_duration'].round(1)
-
-# Save crown difference analysis
 crown_diff_analysis.to_json(OUT_DIR / "crown_difference_summary.json", orient='records')
 
-# --- Detailed breakdown by crown difference ---
 crown_breakdown = []
 for crown_diff in [1, 2, 3]:
     crown_games = df[df['crown_difference'] == crown_diff]
     total_games = len(crown_games)
     
-    # Games where winner had more crowns (normal case)
     winner_wins = crown_games[crown_games['winner.crowns'] > crown_games['loser.crowns']]
     
     breakdown = {
@@ -62,43 +60,44 @@ for crown_diff in [1, 2, 3]:
     }
     crown_breakdown.append(breakdown)
 
-# Save detailed crown breakdown
 with open(OUT_DIR / "crown_breakdown.json", 'w') as f:
     json.dump(crown_breakdown, f, indent=2)
 
 # --- Crown difference games per arena ---
 crown_diff_per_arena = df.groupby(['arena', 'crown_difference']).size().reset_index(name='count')
-
-# Pivot to have crown differences as columns
 crown_diff_pivot = crown_diff_per_arena.pivot(index='arena', columns='crown_difference', values='count').fillna(0)
-
-# Reset index and rename columns
 crown_diff_pivot = crown_diff_pivot.reset_index()
 crown_diff_pivot.columns = ['arena', 'crown_1_games', 'crown_2_games', 'crown_3_games']
-
-# Calculate total games per arena
 crown_diff_pivot['total_games'] = crown_diff_pivot['crown_1_games'] + crown_diff_pivot['crown_2_games'] + crown_diff_pivot['crown_3_games']
-
-# Calculate relative percentages (each arena sums to 100%)
 crown_diff_pivot['crown_1_percentage'] = round((crown_diff_pivot['crown_1_games'] / crown_diff_pivot['total_games']) * 100, 2)
 crown_diff_pivot['crown_2_percentage'] = round((crown_diff_pivot['crown_2_games'] / crown_diff_pivot['total_games']) * 100, 2)
 crown_diff_pivot['crown_3_percentage'] = round((crown_diff_pivot['crown_3_games'] / crown_diff_pivot['total_games']) * 100, 2)
-
-# Save to JSON
 crown_diff_pivot.to_json(OUT_DIR / "crown_diff_per_arena.json", orient='records')
 
-# --- Cards ---
+# --- Cards summary ---
+print("Processing cards...")
 def parse_cards(s):
     if pd.isna(s) or s in ['""', "[]"]:
         return []
-    s = s.replace('[','').replace(']','').replace("'", "").strip()
-    if not s: return []
-    return [c.strip() for c in s.split(',') if c.strip()]
+    try:
+        s = s.replace('[','').replace(']','').replace("'", "").strip()
+        if not s: return []
+        return [c.strip() for c in s.split(',') if c.strip()]
+    except Exception as e:
+        print(f"Error parsing cards: {s}, error: {e}")
+        return []
 
 df['winner_cards'] = df['winner.cards.list'].apply(parse_cards)
 df['loser_cards'] = df['loser.cards.list'].apply(parse_cards)
 
-# --- Card summary ---
+# Load card names
+print("Loading card names...")
+df_cards = pd.read_csv(CARD_FILE, usecols=['team.card1.id', 'team.card1.name'])
+card_name_map = dict(zip(df_cards['team.card1.id'].astype(str), df_cards['team.card1.name']))
+
+# Compute global card statistics
+print("Computing global card statistics...")
+total_matches = len(df)
 all_cards = []
 for idx, row in df.iterrows():
     for c in row['winner_cards']:
@@ -108,34 +107,166 @@ for idx, row in df.iterrows():
 
 cards_df = pd.DataFrame(all_cards)
 card_summary = cards_df.groupby('card').agg(
-    usage=('card','count'),
-    wins=('win','sum')
+    usage=('card', 'count'),
+    wins=('win', 'sum')
 ).reset_index()
-card_summary['win_rate'] = (card_summary['wins'] / card_summary['usage']).round(3)
+
+# Map card names and compute rates
+card_summary['card_name'] = card_summary['card'].map(card_name_map)
+
+# CORRECT: Global usage rate as percentage of decks (not matches)
+total_decks_global = total_matches * 2  # Each match has 2 decks
+card_summary['usage_rate'] = (card_summary['usage'] / total_decks_global * 100).round(2)
+card_summary['win_rate'] = (card_summary['wins'] / card_summary['usage'] * 100).round(2)
+
+# Select and rename columns
+card_summary = card_summary[['card_name', 'usage_rate', 'win_rate']].rename(columns={'card_name': 'card'})
 card_summary.to_json(OUT_DIR / "card_summary.json", orient='records')
 
-# --- Deck summary ---
-def deck_sig(cards):
-    return '|'.join(sorted(cards)) if cards else ''
+# Free up memory
+del cards_df, all_cards
+gc.collect()
 
-df['winner_deck'] = df['winner_cards'].apply(deck_sig)
-df['loser_deck'] = df['loser_cards'].apply(deck_sig)
+# --- Card summary per arena (OPTIMIZED) ---
+print("Processing card summary per arena...")
 
-all_decks = []
-for idx, row in df.iterrows():
-    all_decks.append({'deck': row['winner_deck'], 'win': 1})
-    all_decks.append({'deck': row['loser_deck'], 'win': 0})
+# Process arenas one by one to avoid memory issues
+arenas = sorted(df['arena'].unique())
+print(f"Processing {len(arenas)} arenas...")
 
-decks_df = pd.DataFrame(all_decks)
-deck_summary = decks_df.groupby('deck').agg(
-    usage=('deck','count'),
-    wins=('win','sum')
+# Calculate total decks per arena first
+arena_total_matches = df.groupby('arena').size().reset_index(name='total_matches')
+arena_total_decks = arena_total_matches.copy()
+arena_total_decks['total_decks'] = arena_total_decks['total_matches'] * 2
+
+all_arena_cards = []
+
+for arena in arenas:
+    print(f"Processing arena {arena}...")
+    
+    # Filter data for this arena only
+    arena_df = df[df['arena'] == arena].copy()
+    
+    # Process winner cards
+    winner_cards = arena_df[['winner_cards']].copy()
+    winner_cards['win'] = 1
+    winner_cards = winner_cards.rename(columns={'winner_cards': 'cards'})
+    
+    # Process loser cards
+    loser_cards = arena_df[['loser_cards']].copy()
+    loser_cards['win'] = 0
+    loser_cards = loser_cards.rename(columns={'loser_cards': 'cards'})
+    
+    # Combine and explode
+    arena_all_cards = pd.concat([winner_cards, loser_cards], ignore_index=True)
+    arena_all_cards = arena_all_cards.explode('cards').rename(columns={'cards': 'card'})
+    arena_all_cards = arena_all_cards.dropna(subset=['card'])
+    
+    # Group by card
+    arena_card_summary = arena_all_cards.groupby('card').agg(
+        usage=('card', 'count'),
+        wins=('win', 'sum')
+    ).reset_index()
+    
+    # Calculate rates
+    arena_decks = arena_total_decks[arena_total_decks['arena'] == arena]['total_decks'].iloc[0]
+    arena_card_summary['usage_rate'] = (arena_card_summary['usage'] / arena_decks * 100).round(2)
+    arena_card_summary['win_rate'] = (arena_card_summary['wins'] / arena_card_summary['usage'] * 100).round(2)
+    
+    # Add arena info
+    arena_card_summary['arena'] = arena
+    arena_card_summary['total_decks'] = arena_decks
+    
+    # Add card names
+    arena_card_summary['card_name'] = arena_card_summary['card'].map(card_name_map)
+    
+    all_arena_cards.append(arena_card_summary)
+    
+    # Free memory
+    del arena_df, winner_cards, loser_cards, arena_all_cards, arena_card_summary
+    gc.collect()
+
+# Combine all arena data
+print("Combining arena data...")
+card_arena_summary = pd.concat(all_arena_cards, ignore_index=True)
+
+# Select final columns and sort
+card_arena_summary = card_arena_summary[['arena', 'card', 'card_name', 'usage', 'wins', 'win_rate', 'usage_rate', 'total_decks']]
+card_arena_summary = card_arena_summary.sort_values(['arena', 'usage'], ascending=[True, False])
+
+# Save to JSON
+print("Saving card summary per arena...")
+card_arena_summary.to_json(OUT_DIR / "card_summary_per_arena.json", orient='records')
+
+# Free memory
+del all_arena_cards
+gc.collect()
+
+# Verification: Check if global and arena calculations match
+print("\nVerifying calculations...")
+global_knight = card_summary[card_summary['card'] == 'Knight']
+if not global_knight.empty:
+    knight_global_usage = global_knight.iloc[0]['usage_rate']
+    print(f"Global Knight usage rate: {knight_global_usage}%")
+    
+    # Calculate what Knight usage should be across all arenas
+    knight_arena_data = card_arena_summary[card_arena_summary['card_name'] == 'Knight']
+    if not knight_arena_data.empty:
+        total_knight_usage = knight_arena_data['usage'].sum()
+        total_all_decks = arena_total_decks['total_decks'].sum()
+        calculated_usage = (total_knight_usage / total_all_decks * 100).round(2)
+        print(f"Calculated Knight usage from arena data: {calculated_usage}%")
+        print(f"Total Knight usage: {total_knight_usage}")
+        print(f"Total decks: {total_all_decks}")
+        
+        # Check individual arena usage rates
+        print("\nIndividual arena usage rates for Knight:")
+        for _, arena_data in knight_arena_data.iterrows():
+            print(f"  Arena {arena_data['arena']}: {arena_data['usage_rate']}% (usage: {arena_data['usage']}, decks: {arena_data['total_decks']})")
+
+# --- Deck summary (SIMPLIFIED) ---
+print("Processing deck summary...")
+
+# Sample a subset of data for deck analysis to avoid memory issues
+sample_size = min(50000, len(df))
+df_sample = df.sample(n=sample_size, random_state=42)
+
+def deck_sig_fast(cards):
+    return frozenset(cards) if cards else frozenset()
+
+# Create deck signatures
+df_sample['winner_deck'] = df_sample['winner_cards'].apply(deck_sig_fast)
+df_sample['loser_deck'] = df_sample['loser_cards'].apply(deck_sig_fast)
+
+# Process decks
+winner_decks = df_sample[['winner_deck']].copy()
+winner_decks['win'] = 1
+winner_decks = winner_decks.rename(columns={'winner_deck': 'deck'})
+
+loser_decks = df_sample[['loser_deck']].copy()
+loser_decks['win'] = 0
+loser_decks = loser_decks.rename(columns={'loser_deck': 'deck'})
+
+all_decks = pd.concat([winner_decks, loser_decks], ignore_index=True)
+
+deck_summary = all_decks.groupby('deck').agg(
+    usage=('deck', 'count'),
+    wins=('win', 'sum')
 ).reset_index()
-deck_summary['win_rate'] = (deck_summary['wins'] / deck_summary['usage']).round(3)
+
+# Convert frozenset back to sorted string
+deck_summary['deck_string'] = deck_summary['deck'].apply(lambda x: '|'.join(sorted(x)) if x else '')
+deck_summary['win_rate'] = (deck_summary['wins'] / deck_summary['usage'] * 100).round(2)
+
+# Sort by usage and take top decks
 deck_summary = deck_summary.sort_values('usage', ascending=False).head(200)
+deck_summary = deck_summary[['deck_string', 'usage', 'wins', 'win_rate']].rename(columns={'deck_string': 'deck'})
+
+print("Saving deck summary...")
 deck_summary.to_json(OUT_DIR / "deck_summary.json", orient='records')
 
-# --- Arena summary per arena ---
+# --- Arena summary ---
+print("Processing arena summary...")
 arena_summary = df.groupby('arena').agg(
     avg_duration=('duration','mean'),
     matches=('duration','count')
@@ -144,29 +275,45 @@ arena_summary['avg_duration'] = arena_summary['avg_duration'].round(1)
 arena_summary.to_json(OUT_DIR / "arena_summary.json", orient='records')
 
 # --- Daily arena stats ---
-daily_stats = df.groupby(['date','arena']).agg(
+print("Processing daily stats...")
+# Sample daily stats to avoid memory issues
+daily_sample_size = min(100000, len(df))
+df_daily_sample = df.sample(n=daily_sample_size, random_state=42)
+daily_stats = df_daily_sample.groupby(['date','arena']).agg(
     avg_duration=('duration','mean'),
     matches=('duration','count')
 ).reset_index()
 daily_stats['avg_duration'] = daily_stats['avg_duration'].round(1)
 daily_stats.to_json(OUT_DIR / "daily_stats.json", orient='records')
 
+# Output summary in console
+print("\n" + "="*50)
+print("PROCESSING COMPLETE")
+print("="*50)
 print("Processed JSON data saved to 'processed/'")
+print(f"\nDataset Summary:")
+print(f"Total matches analyzed: {len(df):,}")
+print(f"Total arenas: {df['arena'].nunique()}")
+print(f"Total unique cards: {card_summary['card'].nunique()}")
+
 print(f"\nCrown Difference Summary:")
-print(f"Total matches analyzed: {len(df)}")
 for crown_diff in [1, 2, 3]:
     count = len(df[df['crown_difference'] == crown_diff])
     percentage = (count / len(df)) * 100
-    print(f"  {crown_diff}-crown difference: {count} matches ({percentage:.1f}%)")
+    print(f"  {crown_diff}-crown difference: {count:,} matches ({percentage:.1f}%)")
 
-print(f"\nCrown Difference per Arena Summary:")
-print(f"Arenas analyzed: {len(crown_diff_pivot)}")
-print(f"Total games by crown difference across all arenas:")
-print(f"  1-crown: {crown_diff_pivot['crown_1_games'].sum():,} games")
-print(f"  2-crown: {crown_diff_pivot['crown_2_games'].sum():,} games")
-print(f"  3-crown: {crown_diff_pivot['crown_3_games'].sum():,} games")
+print(f"\nCard Summary Per Arena:")
+print(f"Total arenas with card data: {card_arena_summary['arena'].nunique()}")
+print(f"Total card-arena combinations: {len(card_arena_summary):,}")
 
-# Print sample of relative percentages for first few arenas
-print(f"\nSample of relative percentages per arena (first 5 arenas):")
-for i, row in crown_diff_pivot.head().iterrows():
-    print(f"Arena {row['arena']}: {row['crown_1_percentage']}% 1-crown, {row['crown_2_percentage']}% 2-crown, {row['crown_3_percentage']}% 3-crown")
+# Show sample usage rates to verify the fix
+print(f"\nSample Card Usage Rates (should be <= 100%):")
+sample_cards = card_arena_summary.head(5)
+for _, card in sample_cards.iterrows():
+    print(f"  {card['card_name']} in Arena {card['arena']}: {card['usage_rate']}% usage, {card['win_rate']}% win rate")
+
+print(f"\nDeck Summary (sampled {sample_size} matches):")
+print(f"Top decks analyzed: {len(deck_summary)}")
+print(f"Most popular deck usage: {deck_summary['usage'].iloc[0]:,} matches")
+
+print(f"\nAll processed files saved to: {OUT_DIR}")
