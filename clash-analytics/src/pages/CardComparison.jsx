@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, useMemo, useCallback } from "react";
 import * as d3 from "d3";
 import useClashData from "../hooks/useClashData";
+import elixirIcon from '../assets/Elixir.png';
 
 export default function CardComparison() {
   const { data: cardData, loading, error } = useClashData("cardDetails");
@@ -300,7 +301,6 @@ const createRadarChart = useCallback((radarDataParam) => {
       tooltip.html(`
         <div><strong>${d.cardName}</strong></div>
         <div>${d.field.replace(/_/g, ' ')}: <strong>${d.displayVal}</strong></div>
-        <div>Normalized: ${d3.format(".2f")(radarDataParam.find(item => item.field === d.field)?.normVal1 || 0)}</div>
       `)
         .style("left", (event.pageX + 10) + "px")
         .style("top", (event.pageY - 28) + "px");
@@ -342,7 +342,6 @@ const createRadarChart = useCallback((radarDataParam) => {
       tooltip.html(`
         <div><strong>${d.cardName}</strong></div>
         <div>${d.field.replace(/_/g, ' ')}: <strong>${d.displayVal}</strong></div>
-        <div>Normalized: ${d3.format(".2f")(radarDataParam.find(item => item.field === d.field)?.normVal2 || 0)}</div>
       `)
         .style("left", (event.pageX + 10) + "px")
         .style("top", (event.pageY - 28) + "px");
@@ -471,7 +470,7 @@ const createRadarChart = useCallback((radarDataParam) => {
                 <div>
                   <h3 className="text-xl font-bold text-white">{selectedCard1.name}</h3>
                   <p className="text-gray-400 capitalize">{selectedCard1.type}</p>
-                  <p className="text-yellow-400">Elixir: {selectedCard1.elixir}</p>
+                  <p className="text-yellow-400 flex">Elixir: {selectedCard1.elixir} <img src={elixirIcon} alt="Elixir Icon" className="ml-2 w-6 h-6 rounded" /> </p>
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-2 text-sm text-gray-300">
@@ -488,7 +487,7 @@ const createRadarChart = useCallback((radarDataParam) => {
                 <div>
                   <h3 className="text-xl font-bold text-white">{selectedCard2.name}</h3>
                   <p className="text-gray-400 capitalize">{selectedCard2.type}</p>
-                  <p className="text-yellow-400">Elixir: {selectedCard2.elixir}</p>
+                  <p className="text-yellow-400 flex">Elixir: {selectedCard2.elixir} <img src={elixirIcon} alt="Elixir Icon" className="ml-2 w-6 h-6 rounded" /> </p>
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-2 text-sm text-gray-300">
@@ -508,7 +507,6 @@ const createRadarChart = useCallback((radarDataParam) => {
                       <th className="px-4 py-3">Property</th>
                       <th className="px-4 py-3 text-blue-400">{selectedCard1.name}</th>
                       <th className="px-4 py-3 text-red-400">{selectedCard2.name}</th>
-                      <th className="px-4 py-3">Data Type</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -517,7 +515,6 @@ const createRadarChart = useCallback((radarDataParam) => {
                         <td className="px-4 py-3 font-medium capitalize">{stat.field.replace(/_/g, ' ')}</td>
                         <td className="px-4 py-3 text-blue-300">{stat.displayVal1}</td>
                         <td className="px-4 py-3 text-red-300">{stat.displayVal2}</td>
-                        <td className="px-4 py-3 text-gray-400 text-xs uppercase">{stat.isNumeric ? 'numeric' : stat.inferredType}</td>
                       </tr>
                     ))}
                   </tbody>

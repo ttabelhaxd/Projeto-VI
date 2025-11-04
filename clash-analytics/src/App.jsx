@@ -3,9 +3,9 @@ import NavBar from "./components/NavBar";
 import CrownsArena from "./pages/CrownsArena";
 import CardUseRate from "./pages/CardUseRate";
 import DeckWinRate from "./pages/DeckWinRate";
-import DeckUseRate from "./pages/DeckUseRate";
 import ArenaStats from "./pages/ArenaStats";
 import Home from "./pages/Home";
+import CardComparison from "./pages/CardComparison";
 
 export default function App() {
   return (
@@ -19,7 +19,7 @@ export default function App() {
             <Route path="/crowns-arena" element={<CrownsArena />} />
             <Route path="/card-userate" element={<CardUseRate />} />
             <Route path="/deck-winrate" element={<DeckWinRate />} />
-            <Route path="/deck-userate" element={<DeckUseRate />} />
+            <Route path="/card-comparison" element={<CardComparison />} />
             <Route path="/arena-stats" element={<ArenaStats />} />
           </Routes>
           </div>

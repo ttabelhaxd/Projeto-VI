@@ -9,7 +9,7 @@ const NavBar = () => {
     { path: "/crowns-arena", label: "Crowns Per Arena", icon: "👑" },
     { path: "/card-userate", label: "Card Use Rate", icon: "🎯" },
     { path: "/deck-winrate", label: "Deck Win Rate", icon: "🃏" },
-    { path: "/deck-userate", label: "Deck Use Rate", icon: "👥" },
+    { path: "/card-comparison", label: "Card Comparison", icon: "🃏" },
     { path: "/arena-stats", label: "Arena Stats", icon: "🏟️" },
   ];
 
