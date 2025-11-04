@@ -1,8 +1,8 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
 import NavBar from "./components/NavBar";
 import CrownsArena from "./pages/CrownsArena";
-import CardUseRate from "./pages/CardUseRate";
-import DeckWinRate from "./pages/DeckWinRate";
+import CardUsage from "./pages/CardUsage";
+import Decks from "./pages/Decks";
 import ArenaStats from "./pages/ArenaStats";
 import Home from "./pages/Home";
 import CardComparison from "./pages/CardComparison";
@@ -17,10 +17,10 @@ export default function App() {
 
           <Routes>
             <Route path="/crowns-arena" element={<CrownsArena />} />
-            <Route path="/card-userate" element={<CardUseRate />} />
-            <Route path="/deck-winrate" element={<DeckWinRate />} />
-            <Route path="/card-comparison" element={<CardComparison />} />
             <Route path="/arena-stats" element={<ArenaStats />} />
+            <Route path="/card-usage" element={<CardUsage />} />
+            <Route path="/card-comparison" element={<CardComparison />} />
+            <Route path="/decks" element={<Decks />} />
           </Routes>
           </div>
 

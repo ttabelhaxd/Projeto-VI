@@ -1,8 +1,9 @@
+// clash-analytics/src/pages/CardUsage.jsx
 import { useEffect, useRef, useState } from "react";
 import * as d3 from "d3";
 import useClashData from "../hooks/useClashData";
 
-export default function CardUseRate() {
+export default function CardUsage() {
   const { data: cardData, loading: cardLoading, error: cardError } = useClashData("cardSummary");
   const { data: arenaCardData, loading: arenaLoading, error: arenaError } = useClashData("cardSummaryArena");
   const scatterRef = useRef();

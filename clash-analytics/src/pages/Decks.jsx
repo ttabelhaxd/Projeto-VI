@@ -1,9 +1,9 @@
-// src/pages/DeckWinRate.jsx
+// src/pages/Decks.jsx
 import { useEffect, useRef, useState } from "react";
 import * as d3 from "d3";
 import useClashData from "../hooks/useClashData";
 
-export default function DeckWinRate() {
+export default function Decks() {
   const { data, loading, error } = useClashData("deckSummary");
   const ref = useRef();
   const [topN, setTopN] = useState(20);

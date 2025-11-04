@@ -45,14 +45,14 @@ export default function Home() {
       title: "Deck Performance",
       description:
         "Compare win rates of popular decks across different arenas",
-      path: "/deck-winrate",
+      path: "/decks",
       gradient: "from-green-500 to-teal-600",
     },
     {
       icon: "📈",
       title: "Card Statistics",
       description: "Compare diferent cards and their usage rates",
-      path: "/card-userate",
+      path: "/card-usage",
       gradient: "from-pink-500 to-rose-600",
     },
   ];
