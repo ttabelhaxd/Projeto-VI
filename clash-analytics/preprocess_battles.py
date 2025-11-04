@@ -10,6 +10,9 @@ CARD_FILE = Path("data/CardMasterListSeason18_12082020.xls")
 OUT_DIR = Path("data/processed")
 OUT_DIR.mkdir(exist_ok=True)
 
+def none_if_nan(value):
+    return None if pd.isna(value) else value
+
 # Load data
 print("Loading data...")
 df = pd.read_csv(DATA_FILE)
@@ -98,7 +101,6 @@ df_cards = pd.read_csv(CARD_FILE)
 card_attributes_map = {}
 for _, row in df_cards.iterrows():
     card_id = str(row['team.card1.id'])
-    # Create a dictionary of all attributes except the ID
     attributes = {col: row[col] for col in df_cards.columns if col != 'team.card1.id'}
     card_attributes_map[card_id] = attributes
 
@@ -131,29 +133,26 @@ for _, card_row in card_summary.iterrows():
     card_id = card_row['card']
     
     if card_id in card_attributes_map:
-        # Get all original attributes for this card
         card_attrs = card_attributes_map[card_id]
         
-        # Create card detail entry with all attributes plus win/usage rates
         card_detail = {
-            'name': card_attrs.get('team.card1.name', 'Unknown'),
-            'image': card_attrs.get('team.card1.image', ''),
-            'hp': card_attrs.get('team.card1.hp', 'NA'),
-            'damage': card_attrs.get('team.card1.hp', 'NA'),  # Note: using hp for damage as in original
-            'radius': card_attrs.get('team.card1.radius', 'NA'),
-            'hitspeed': card_attrs.get('team.card1.hitspeed', 'NA'),
-            'speed': card_attrs.get('team.card1.speed', 'NA'),
-            'range': card_attrs.get('team.card1.range', 'NA'),
-            'deathdamage': card_attrs.get('team.card1.deathdamage', 'NA'),
-            'shield': card_attrs.get('team.card1.sheild', 'NA'),  # Note: typo in original column name
-            'duration': card_attrs.get('team.card1.duration', 'NA'),
-            'towerdamage': card_attrs.get('team.card1.towerdamage', 'NA'),
-            'buildingdamage': card_attrs.get('team.card1.buildingdamage', 'NA'),
-            'elixir': card_attrs.get('team.card1.elexir', 'NA'),  # Note: typo in original column name
-            'type': card_attrs.get('team.card1.type', 'NA'),
-            # Add the calculated statistics
-            'win_rate': card_row['win_rate'],
-            'usage_rate': card_row['usage_rate'],
+            'name': none_if_nan(card_attrs.get('team.card1.name', 'Unknown')),
+            'image': none_if_nan(card_attrs.get('team.card1.image', '')),
+            'hp': none_if_nan(card_attrs.get('team.card1.hp', None)),
+            'damage': none_if_nan(card_attrs.get('team.card1.damage', None)),  # corrected field
+            'radius': none_if_nan(card_attrs.get('team.card1.radius', None)),
+            'hitspeed': none_if_nan(card_attrs.get('team.card1.hitspeed', None)),
+            'speed': none_if_nan(card_attrs.get('team.card1.speed', None)),
+            'range': none_if_nan(card_attrs.get('team.card1.range', None)),
+            'deathdamage': none_if_nan(card_attrs.get('team.card1.deathdamage', None)),
+            'shield': none_if_nan(card_attrs.get('team.card1.sheild', None)),
+            'duration': none_if_nan(card_attrs.get('team.card1.duration', None)),
+            'towerdamage': none_if_nan(card_attrs.get('team.card1.towerdamage', None)),
+            'buildingdamage': none_if_nan(card_attrs.get('team.card1.buildingdamage', None)),
+            'elixir': none_if_nan(card_attrs.get('team.card1.elexir', None)),
+            'type': none_if_nan(card_attrs.get('team.card1.type', None)),
+            'win_rate': none_if_nan(card_row['win_rate']),
+            'usage_rate': none_if_nan(card_row['usage_rate']),
             'total_usage': int(card_row['usage']),
             'total_wins': int(card_row['wins'])
         }
@@ -183,11 +182,9 @@ gc.collect()
 # --- Card summary per arena (OPTIMIZED) ---
 print("Processing card summary per arena...")
 
-# Process arenas one by one to avoid memory issues
 arenas = sorted(df['arena'].unique())
 print(f"Processing {len(arenas)} arenas...")
 
-# Calculate total decks per arena first
 arena_total_matches = df.groupby('arena').size().reset_index(name='total_matches')
 arena_total_decks = arena_total_matches.copy()
 arena_total_decks['total_decks'] = arena_total_decks['total_matches'] * 2
@@ -197,80 +194,64 @@ all_arena_cards = []
 for arena in arenas:
     print(f"Processing arena {arena}...")
     
-    # Filter data for this arena only
     arena_df = df[df['arena'] == arena].copy()
     
-    # Process winner cards
     winner_cards = arena_df[['winner_cards']].copy()
     winner_cards['win'] = 1
     winner_cards = winner_cards.rename(columns={'winner_cards': 'cards'})
     
-    # Process loser cards
     loser_cards = arena_df[['loser_cards']].copy()
     loser_cards['win'] = 0
     loser_cards = loser_cards.rename(columns={'loser_cards': 'cards'})
     
-    # Combine and explode
     arena_all_cards = pd.concat([winner_cards, loser_cards], ignore_index=True)
     arena_all_cards = arena_all_cards.explode('cards').rename(columns={'cards': 'card'})
     arena_all_cards = arena_all_cards.dropna(subset=['card'])
     
-    # Group by card
     arena_card_summary = arena_all_cards.groupby('card').agg(
         usage=('card', 'count'),
         wins=('win', 'sum')
     ).reset_index()
     
-    # Calculate rates
     arena_decks = arena_total_decks[arena_total_decks['arena'] == arena]['total_decks'].iloc[0]
     arena_card_summary['usage_rate'] = (arena_card_summary['usage'] / arena_decks * 100).round(2)
     arena_card_summary['win_rate'] = (arena_card_summary['wins'] / arena_card_summary['usage'] * 100).round(2)
     
-    # Add arena info
     arena_card_summary['arena'] = arena
     arena_card_summary['total_decks'] = arena_decks
     
-    # Add card names and images
     arena_card_summary['card_name'] = arena_card_summary['card'].map(lambda x: card_attributes_map.get(x, {}).get('team.card1.name', 'Unknown'))
     arena_card_summary['card_image'] = arena_card_summary['card'].map(lambda x: card_attributes_map.get(x, {}).get('team.card1.image', ''))
     
     all_arena_cards.append(arena_card_summary)
     
-    # Free memory
     del arena_df, winner_cards, loser_cards, arena_all_cards, arena_card_summary
     gc.collect()
 
-# Combine all arena data
 print("Combining arena data...")
 card_arena_summary = pd.concat(all_arena_cards, ignore_index=True)
 
-# Select final columns and sort
 card_arena_summary = card_arena_summary[['arena', 'card', 'card_name', 'card_image', 'usage', 'wins', 'win_rate', 'usage_rate', 'total_decks']]
 card_arena_summary = card_arena_summary.sort_values(['arena', 'usage'], ascending=[True, False])
 
-# Save to JSON
 print("Saving card summary per arena...")
 card_arena_summary.to_json(OUT_DIR / "card_summary_per_arena.json", orient='records')
 
-# Free memory
 del all_arena_cards
 gc.collect()
 
 # --- Deck summary (SIMPLIFIED) ---
 print("Processing deck summary...")
 
-# Sample a subset of data for deck analysis to avoid memory issues
 sample_size = min(50000, len(df))
 df_sample = df.sample(n=sample_size, random_state=42)
 
 def deck_sig_fast(cards):
     return frozenset(cards) if cards else frozenset()
 
-# Create deck signatures
 df_sample['winner_deck'] = df_sample['winner_cards'].apply(deck_sig_fast)
 df_sample['loser_deck'] = df_sample['loser_cards'].apply(deck_sig_fast)
 
-# Process decks
 winner_decks = df_sample[['winner_deck']].copy()
 winner_decks['win'] = 1
 winner_decks = winner_decks.rename(columns={'winner_deck': 'deck'})
@@ -286,11 +267,9 @@ deck_summary = all_decks.groupby('deck').agg(
     wins=('win', 'sum')
 ).reset_index()
 
-# Convert frozenset back to sorted string
 deck_summary['deck_string'] = deck_summary['deck'].apply(lambda x: '|'.join(sorted(x)) if x else '')
 deck_summary['win_rate'] = (deck_summary['wins'] / deck_summary['usage'] * 100).round(2)
 
-# Sort by usage and take top decks
 deck_summary = deck_summary.sort_values('usage', ascending=False).head(200)
 deck_summary = deck_summary[['deck_string', 'usage', 'wins', 'win_rate']].rename(columns={'deck_string': 'deck'})
 
@@ -308,7 +287,7 @@ arena_summary.to_json(OUT_DIR / "arena_summary.json", orient='records')
 
 # --- Daily arena stats ---
 print("Processing daily stats...")
-# Sample daily stats to avoid memory issues
+
 daily_sample_size = min(100000, len(df))
 df_daily_sample = df.sample(n=daily_sample_size, random_state=42)
 daily_stats = df_daily_sample.groupby(['date','arena']).agg(
@@ -338,7 +317,6 @@ print(f"\nCard Details Created:")
 print(f"Total cards with full details: {len(card_details)}")
 print(f"Most used card: {card_details[0]['name']} ({card_details[0]['usage_rate']}% usage)")
 
-# Show sample card details
 print(f"\nSample Card Details:")
 for i in range(min(3, len(card_details))):
     card = card_details[i]
