@@ -266,8 +266,7 @@ export default function CardUseRate() {
       .text(d => {
         const baseText = `${d.card}\nUse Rate: ${d.usage_rate}%\nWin Rate: ${d.win_rate}%`;
         if (selectedArenas.length > 0) {
-          const arenaNames = d.arenas ? d.arenas.map(a => arenaNameMap[a]).join(', ') : 'Multiple arenas';
-          return `${baseText}\nArenas: ${arenaNames}\nTotal Usage: ${d.total_usage?.toLocaleString()} decks`;
+          return `${baseText}\nTotal Usage: ${d.total_usage?.toLocaleString()} decks`;
         }
         return baseText;
       });
@@ -488,15 +487,15 @@ export default function CardUseRate() {
                         />
                       )}
                     </td>
-                    <td className="border border-gray-300 px-4 py-2 font-medium">{card.card}</td>
-                    <td className="border border-gray-300 px-4 py-2">{card.usage_rate}</td>
-                    <td className="border border-gray-300 px-4 py-2">{card.win_rate}</td>
+                    <td className="border border-gray-300 px-4 py-2 font-medium text-center">{card.card}</td>
+                    <td className="border border-gray-300 px-4 py-2 text-center">{card.usage_rate}</td>
+                    <td className="border border-gray-300 px-4 py-2 text-center">{card.win_rate}</td>
                     {selectedArenas.length > 0 && (
-                      <td className="border border-gray-300 px-4 py-2 text-sm">
+                      <td className="border border-gray-300 px-4 py-2 text-sm text-center">
                         {card.total_usage?.toLocaleString() || 'N/A'}
                       </td>
                     )}
-                    <td className="border border-gray-300 px-4 py-2">
+                    <td className="border border-gray-300 px-4 py-2 text-center">
                       <button
                         onClick={() => openDetailModal(card)}
                         className="bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded shadow transition-colors"
