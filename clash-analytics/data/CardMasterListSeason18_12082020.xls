@@ -1,0 +1,103 @@
+team.card1.id,team.card1.name,team.card1.image,team.card1.hp,team.card1.damage,team.card1.radius,team.card1.hitspeed,team.card1.speed,team.card1.range,team.card1.deathdamage,team.card1.sheild,team.card1.duration,team.card1.towerdamage,team.card1.buildingdamage,team.card1.elexir,team.card1.type
+26000000,Knight,https://www.deckshop.pro/img/card_ed/Knight.png,1766,202,NA,1.2,medium,NA,NA,NA,NA,202,NA,3,troop
+26000001,Archers,https://www.deckshop.pro/img/card_ed/Archers.png,608,224,NA,0.9,medium,5,NA,NA,NA,224,NA,3,troop
+26000002,Goblins,https://www.deckshop.pro/img/card_ed/Gobs.png,808,480,NA,1.1,very fast,NA,NA,NA,NA,480,NA,2,troop
+26000003,Giant,https://www.deckshop.pro/img/card_ed/Giant.png,4090,253,NA,1.5,slow,NA,NA,NA,NA,253,NA,5,troop
+26000004,P.E.K.K.A,https://www.deckshop.pro/img/card_ed/PEKKA.png,3760,816,NA,1.8,slow,NA,NA,NA,NA,816,NA,7,troop
+26000005,Minions,https://www.deckshop.pro/img/card_ed/Minions.png,690,321,NA,1.1,fast,2.5,NA,NA,NA,321,NA,3,troop
+26000006,Balloon,https://www.deckshop.pro/img/card_ed/Balloon.png,1679,640,NA,2,medium,NA,240,NA,NA,640,NA,5,troop
+26000007,Witch,https://www.deckshop.pro/img/card_ed/Witch.png,839,135,NA,1.1,medium,5.5,NA,NA,NA,135,NA,5,troop
+26000008,Barbarians,https://www.deckshop.pro/img/card_ed/Barbs.png,3350,960,NA,1.3,medium,NA,NA,NA,NA,960,NA,5,troop
+26000009,Golem,https://www.deckshop.pro/img/card_ed/Golem.png,5120,312,NA,2.5,slow,NA,225,NA,NA,312,NA,8,troop
+26000010,Skeletons,https://www.deckshop.pro/img/card_ed/Skellies.png,243,243,NA,1.1,fast,NA,NA,NA,NA,243,NA,1,troop
+26000011,Valkyrie,https://www.deckshop.pro/img/card_ed/Valk.png,1907,266,NA,1.5,medium,NA,NA,NA,NA,266,NA,4,troop
+26000012,Skeleton Army,https://www.deckshop.pro/img/card_ed/Skarmy.png,1215,1215,NA,1.1,medium,NA,NA,NA,NA,1215,NA,3,troop
+26000013,Bomber,https://www.deckshop.pro/img/card_ed/Bomber.png,304,225,NA,1.8,medium,4.5,NA,NA,NA,225,NA,2,troop
+26000014,Musketeer,https://www.deckshop.pro/img/card_ed/Musk.png,721,217,NA,1,medium,6,NA,NA,NA,217,NA,4,troop
+26000015,Baby Dragon,https://www.deckshop.pro/img/card_ed/BabyD.png,1152,161,NA,1.5,fast,3.5,NA,NA,NA,161,NA,4,troop
+26000016,Prince,https://www.deckshop.pro/img/card_ed/Prince.png,1920,391,NA,1.4,medium,NA,NA,NA,NA,391,NA,5,troop
+26000017,Wizard,https://www.deckshop.pro/img/card_ed/Wiz.png,755,281,NA,1.4,medium,5.5,NA,NA,NA,281,NA,5,troop
+26000018,Mini P.E.K.K.A,https://www.deckshop.pro/img/card_ed/MP.png,1428,755,NA,1.6,fast,NA,NA,NA,NA,755,NA,4,troop
+26000019,Spear Goblins,https://www.deckshop.pro/img/card_ed/SpearGobs.png,399,243,NA,1.7,very fast,5,NA,NA,NA,243,NA,2,troop
+26000020,Giant Skeleton,https://www.deckshop.pro/img/card_ed/GiantSkelly.png,3617,276,NA,1.4,medium,NA,535,NA,NA,276,NA,6,troop
+26000021,Hog Rider,https://www.deckshop.pro/img/card_ed/Hog.png,1697,317,NA,1.6,very fast,NA,NA,NA,NA,317,NA,4,troop
+26000022,Minion Horde,https://www.deckshop.pro/img/card_ed/Horde.png,1380,642,NA,1.1,fast,2.5,NA,NA,NA,642,NA,5,troop
+26000023,Ice Wizard,https://www.deckshop.pro/img/card_ed/IceWiz.png,688,89,NA,1.7,medium,5.5,NA,NA,NA,89,NA,3,troop
+26000024,Royal Giant,https://www.deckshop.pro/img/card_ed/RG.png,3164,307,NA,1.7,slow,5,NA,NA,NA,307,NA,6,troop
+26000025,Guards,https://www.deckshop.pro/img/card_ed/Guards.png,243,351,NA,1,fast,NA,NA,768,NA,351,NA,3,troop
+26000026,Princess,https://www.deckshop.pro/img/card_ed/Princess.png,261,168,NA,3,medium,9,NA,NA,NA,168,NA,3,troop
+26000027,Dark Prince,https://www.deckshop.pro/img/card_ed/DarkPrince.png,1200,266,NA,1.3,medium,NA,NA,240,NA,266,NA,4,troop
+26000028,Three Musketeers,https://www.deckshop.pro/img/card_ed/3M.png,2649,612,NA,1.2,medium,6,NA,NA,NA,612,NA,9,troop
+26000029,Lava Hound,https://www.deckshop.pro/img/card_ed/Lava.png,3581,53,NA,1.3,slow,3.5,NA,NA,NA,53,NA,7,troop
+26000030,Ice Spirit,https://www.deckshop.pro/img/card_ed/IceSpirit.png,230,110,NA,NA,very fast,2.5,NA,NA,1.1,110,NA,1,troop
+26000031,Fire Spirits,https://www.deckshop.pro/img/card_ed/FireSpirit.png,230,207,NA,NA,very fast,2.5,NA,NA,NA,207,NA,1,troop
+26000032,Miner,https://www.deckshop.pro/img/card_ed/Miner.png,1210,194,NA,1.3,fast,NA,NA,NA,NA,49,NA,3,troop
+26000033,Sparky,https://www.deckshop.pro/img/card_ed/Sparky.png,1451,1331,NA,4,slow,5,NA,NA,NA,1331,NA,6,troop
+26000034,Bowler,https://www.deckshop.pro/img/card_ed/Bowler.png,2081,289,NA,2.5,slow,4,NA,NA,NA,289,NA,5,troop
+26000035,Lumberjack,https://www.deckshop.pro/img/card_ed/Lumber.png,1282,256,NA,0.8,very fast,NA,NA,NA,NA,256,NA,4,troop
+26000036,Battle Ram,https://www.deckshop.pro/img/card_ed/Ram.png,967,286,NA,NA,medium,NA,NA,NA,NA,286,NA,4,troop
+26000037,Inferno Dragon,https://www.deckshop.pro/img/card_ed/InfernoD.png,1295,35,NA,0.4,medium,3.5,NA,NA,NA,35,NA,4,troop
+26000038,Ice Golem,https://www.deckshop.pro/img/card_ed/IceGolem.png,1318,84,NA,2.5,slow,NA,NA,NA,NA,84,NA,2,troop
+26000039,Mega Minion,https://www.deckshop.pro/img/card_ed/MM.png,837,312,NA,1.5,medium,NA,NA,NA,NA,312,NA,3,troop
+26000040,Dart Goblin,https://www.deckshop.pro/img/card_ed/DartGob.png,261,156,NA,0.8,very fast,6.5,NA,NA,NA,156,NA,3,troop
+26000041,Goblin Gang,https://www.deckshop.pro/img/card_ed/GobGang.png,1005,603,NA,1.4,very fast,5,NA,NA,NA,603,NA,3,troop
+26000042,Electro Wizard,https://www.deckshop.pro/img/card_ed/eWiz.png,714,235,NA,1.8,fast,5,NA,NA,NA,235,NA,4,troop
+26000043,Elite Barbarians,https://www.deckshop.pro/img/card_ed/eBarbs.png,2682,768,NA,1.4,fast,NA,NA,NA,NA,768,NA,6,troop
+26000044,Hunter,https://www.deckshop.pro/img/card_ed/Hunter.png,885,832,NA,2.2,medium,4,NA,NA,NA,168,NA,4,troop
+26000045,Executioner,https://www.deckshop.pro/img/card_ed/Exe.png,1280,168,NA,2.4,medium,4.5,NA,NA,NA,168,NA,5,troop
+26000046,Bandit,https://www.deckshop.pro/img/card_ed/Bandit.png,906,194,NA,1,fast,NA,NA,NA,NA,194,NA,3,troop
+26000047,Royal Recruits,https://www.deckshop.pro/img/card_ed/RoyalRecruits.png,3282,798,NA,1.3,medium,NA,NA,1440,NA,798,NA,7,troop
+26000048,Night Witch,https://www.deckshop.pro/img/card_ed/NightWitch.png,906,314,NA,1.3,medium,NA,NA,NA,NA,314,NA,4,troop
+26000049,Bats,https://www.deckshop.pro/img/card_ed/Bats.png,405,405,NA,1.3,very fast,NA,NA,NA,NA,405,NA,2,troop
+26000050,Royal Ghost,https://www.deckshop.pro/img/card_ed/Ghost.png,1210,261,NA,1.8,fast,NA,NA,NA,NA,261,NA,3,troop
+26000051,Ram Rider,https://www.deckshop.pro/img/card_ed/RamRider.png,1697,250,NA,1.8,medium,5.5,NA,NA,NA,250,NA,5,troop
+26000052,Zappies,https://www.deckshop.pro/img/card_ed/Zappies.png,1587,351,NA,2.1,medium,4.5,NA,NA,NA,351,NA,4,troop
+26000053,Rascals,https://www.deckshop.pro/img/card_ed/Rascals.png,NA,NA,NA,NA,medium,NA,NA,NA,NA,NA,NA,5,troop
+26000054,Cannon Cart,https://www.deckshop.pro/img/card_ed/CannonCart.png,1809,212,NA,0.9,medium,5.5,NA,NA,NA,212,NA,5,troop
+26000055,Mega Knight,https://www.deckshop.pro/img/card_ed/MegaKnight.png,3993,268,NA,1.7,medium,NA,NA,NA,NA,268,NA,7,troop
+26000056,Skeleton Barrel,https://www.deckshop.pro/img/card_ed/SkellyBarrel.png,532,NA,NA,NA,fast,NA,145,NA,NA,145,NA,3,troop
+26000057,Flying Machine,https://www.deckshop.pro/img/card_ed/FlyingMachine.png,614,171,NA,1.1,fast,6,NA,NA,NA,171,NA,4,troop
+26000058,Wall Breakers,https://www.deckshop.pro/img/card_ed/WallBreakers.png,660,782,NA,NA,very fast,NA,NA,NA,NA,782,NA,2,troop
+26000059,Royal Hogs,https://www.deckshop.pro/img/card_ed/RoyalHogs.png,3348,296,NA,1.2,very fast,NA,NA,NA,NA,296,NA,5,troop
+26000060,Goblin Giant,https://www.deckshop.pro/img/card_ed/GobGiant.png,3020,176,NA,1.5,medium,NA,NA,NA,NA,176,NA,6,troop
+26000061,Fisherman,https://www.deckshop.pro/img/card_ed/Fisherman.png,870,194,NA,1.3,medium,7,NA,NA,NA,194,NA,3,troop
+26000062,Magic Archer,https://www.deckshop.pro/img/card_ed/MagicArcher.png,529,133,NA,1.1,medium,7,NA,NA,NA,133,NA,4,troop
+26000063,Electro Dragon,https://www.deckshop.pro/img/card_ed/eDragon.png,949,192,NA,2.1,medium,3.5,NA,NA,NA,192,NA,5,troop
+26000064,Firecracker,https://www.deckshop.pro/img/card_ed/Firecracker.png,304,320,NA,3,fast,6,NA,NA,NA,320,NA,3,troop
+26000067,Elixir Golem,https://www.deckshop.pro/img/card_ed/ElixirGolem.png,1569,253,NA,1.1,slow,NA,NA,NA,NA,253,NA,3,troop
+26000068,Battle Healer,https://www.deckshop.pro/img/card_ed/BattleHealer.png,1717,148,NA,1.5,medium,NA,NA,NA,NA,148,NA,4,troop
+26000080,Skeleton Dragons,https://www.deckshop.pro/img/card_ed/SkeletonDragons.png,1120,322,NA,1.9,fast,3.5,NA,NA,NA,322,NA,4,troop
+26000083,Mother Witch,https://www.deckshop.pro/img/card_ed/MotherWitch.png,529,133,NA,1,medium,5.5,NA,NA,NA,133,NA,4,troop
+26000084,Electro Spirit,https://www.deckshop.pro/img/card_ed/ElectroSpirit.png,230,99,NA,NA,very fast,2.5,NA,NA,NA,99,NA,1,troop
+26000085,Electro Giant,https://www.deckshop.pro/img/card_ed/ElectroGiant.png,3855,163,NA,2.1,slow,NA,NA,NA,NA,163,NA,7,troop
+27000000,Cannon,https://www.deckshop.pro/img/card_ed/Cannon.png,824,212,NA,1,NA,5.5,NA,NA,NA,NA,NA,3,building
+27000001,Goblin Hut,https://www.deckshop.pro/img/card_ed/GobHut.png,1180,NA,NA,NA,NA,6.5,NA,NA,NA,NA,NA,4,building
+27000002,Mortar,https://www.deckshop.pro/img/card_ed/Mortar.png,1369,266,NA,5,NA,11.5,NA,NA,NA,266,NA,4,building
+27000003,Inferno Tower,https://www.deckshop.pro/img/card_ed/Inferno.png,1748,43,NA,0.4,NA,6,NA,NA,NA,NA,NA,5,building
+27000004,Bomb Tower,https://www.deckshop.pro/img/card_ed/BombTower.png,1356,222,NA,1.8,NA,6,NA,NA,NA,NA,NA,4,building
+27000005,Barbarian Hut,https://www.deckshop.pro/img/card_ed/BarbHut.png,1164,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,7,building
+27000006,Tesla,https://www.deckshop.pro/img/card_ed/Tesla.png,1152,220,NA,1.1,NA,5.5,NA,NA,NA,NA,NA,4,building
+27000007,Elixir Collector,https://www.deckshop.pro/img/card_ed/Pump.png,1070,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,6,building
+27000008,X-Bow,https://www.deckshop.pro/img/card_ed/XBow.png,1600,43,NA,0.3,NA,11.5,NA,NA,NA,43,NA,7,building
+27000009,Tombstone,https://www.deckshop.pro/img/card_ed/Tombstone.png,529,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,3,building
+27000010,Furnace,https://www.deckshop.pro/img/card_ed/Furnace.png,896,135,NA,1.8,medium,6,NA,NA,NA,135,NA,4,building
+27000012,Goblin Cage,https://www.deckshop.pro/img/card_ed/GoblinCage.png,780,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,4,building
+28000000,Fireball,https://www.deckshop.pro/img/card_ed/Fireball.png,NA,688,2.5,NA,NA,NA,NA,NA,NA,207,NA,4,spell
+28000001,Arrows,https://www.deckshop.pro/img/card_ed/Arrows.png,NA,366,3.5,NA,NA,NA,NA,NA,NA,93,NA,3,spell
+28000002,Rage,https://www.deckshop.pro/img/card_ed/Rage.png,NA,179,3,NA,NA,NA,NA,NA,4.5,54,NA,2,spell
+28000003,Rocket,https://www.deckshop.pro/img/card_ed/Rocket.png,NA,1484,2,NA,NA,NA,NA,NA,NA,371,NA,6,spell
+28000004,Goblin Barrel,https://www.deckshop.pro/img/card_ed/Barrel.png,NA,NA,1.5,NA,NA,NA,NA,NA,NA,NA,NA,3,spell
+28000005,Freeze,https://www.deckshop.pro/img/card_ed/Freeze.png,NA,115,3,NA,NA,NA,NA,NA,NA,35,NA,4,spell
+28000006,Mirror,https://www.deckshop.pro/img/card_ed/Mirror.png,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,1,spell
+28000007,Lightning,https://www.deckshop.pro/img/card_ed/Lightning.png,NA,1057,3.5,NA,NA,NA,NA,NA,NA,286,NA,6,spell
+28000008,Zap,https://www.deckshop.pro/img/card_ed/Zap.png,NA,192,2.5,NA,NA,NA,NA,NA,NA,58,NA,2,spell
+28000009,Poison,https://www.deckshop.pro/img/card_ed/Poison.png,NA,736,3.5,NA,NA,NA,NA,NA,8,184,NA,4,spell
+28000010,Graveyard,https://www.deckshop.pro/img/card_ed/Graveyard.png,NA,NA,4,NA,NA,NA,NA,NA,9,NA,NA,5,spell
+28000011,The Log,https://www.deckshop.pro/img/card_ed/Log.png,NA,268,NA,NA,NA,10.1,NA,NA,NA,41,NA,2,spell
+28000012,Tornado,https://www.deckshop.pro/img/card_ed/Tornado.png,NA,84,5.5,NA,NA,NA,NA,NA,1.1,27,NA,3,spell
+28000013,Clone,https://www.deckshop.pro/img/card_ed/Clone.png,NA,NA,3,NA,NA,NA,NA,NA,NA,NA,NA,3,spell
+28000014,Earthquake,https://www.deckshop.pro/img/card_ed/Earthquake.png,NA,243,3.5,NA,NA,NA,NA,NA,3,159,849,3,spell
+28000015,Barbarian Barrel,https://www.deckshop.pro/img/card_ed/BarbBarrel.png,NA,240,NA,NA,NA,4.5,NA,NA,NA,NA,NA,2,spell
+28000016,Heal Spirit,https://www.deckshop.pro/img/card_ed/HealSpirit.png,230,110,NA,NA,very fast,2.5,NA,NA,NA,110,NA,1,troop
+28000017,Giant Snowball,https://www.deckshop.pro/img/card_ed/Snowball.png,NA,179,2.5,NA,NA,NA,NA,NA,NA,54,NA,2,spell
+28000018,Royal Delivery,https://www.deckshop.pro/img/card_ed/RoyalDelivery.png,NA,437,3,NA,NA,NA,NA,NA,NA,NA,NA,3,spell
