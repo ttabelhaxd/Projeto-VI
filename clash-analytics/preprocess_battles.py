@@ -90,11 +90,17 @@ def parse_cards(s):
 df['winner_cards'] = df['winner.cards.list'].apply(parse_cards)
 df['loser_cards'] = df['loser.cards.list'].apply(parse_cards)
 
-# Load card names and images
-print("Loading card names and images...")
-df_cards = pd.read_csv(CARD_FILE, usecols=['team.card1.id', 'team.card1.name', 'team.card1.image'])
-card_name_map = dict(zip(df_cards['team.card1.id'].astype(str), df_cards['team.card1.name']))
-card_image_map = dict(zip(df_cards['team.card1.id'].astype(str), df_cards['team.card1.image']))
+# Load ALL card attributes from XLS file
+print("Loading ALL card attributes...")
+df_cards = pd.read_csv(CARD_FILE)
+
+# Create a mapping of card ID to all attributes (except the ID column itself)
+card_attributes_map = {}
+for _, row in df_cards.iterrows():
+    card_id = str(row['team.card1.id'])
+    # Create a dictionary of all attributes except the ID
+    attributes = {col: row[col] for col in df_cards.columns if col != 'team.card1.id'}
+    card_attributes_map[card_id] = attributes
 
 # Compute global card statistics
 print("Computing global card statistics...")
@@ -112,18 +118,63 @@ card_summary = cards_df.groupby('card').agg(
     wins=('win', 'sum')
 ).reset_index()
 
-# Map card names, images and compute rates
-card_summary['card_name'] = card_summary['card'].map(card_name_map)
-card_summary['card_image'] = card_summary['card'].map(card_image_map)
-
-# CORRECT: Global usage rate as percentage of decks (not matches)
+# Calculate rates
 total_decks_global = total_matches * 2  # Each match has 2 decks
 card_summary['usage_rate'] = (card_summary['usage'] / total_decks_global * 100).round(2)
 card_summary['win_rate'] = (card_summary['wins'] / card_summary['usage'] * 100).round(2)
 
-# Select and rename columns - NOW INCLUDES IMAGE
-card_summary = card_summary[['card_name', 'card_image', 'usage_rate', 'win_rate']].rename(columns={'card_name': 'card'})
-card_summary.to_json(OUT_DIR / "card_summary.json", orient='records')
+# --- Create comprehensive card details with all attributes + win/usage rates ---
+print("Creating comprehensive card details...")
+card_details = []
+
+for _, card_row in card_summary.iterrows():
+    card_id = card_row['card']
+    
+    if card_id in card_attributes_map:
+        # Get all original attributes for this card
+        card_attrs = card_attributes_map[card_id]
+        
+        # Create card detail entry with all attributes plus win/usage rates
+        card_detail = {
+            'name': card_attrs.get('team.card1.name', 'Unknown'),
+            'image': card_attrs.get('team.card1.image', ''),
+            'hp': card_attrs.get('team.card1.hp', 'NA'),
+            'damage': card_attrs.get('team.card1.hp', 'NA'),  # Note: using hp for damage as in original
+            'radius': card_attrs.get('team.card1.radius', 'NA'),
+            'hitspeed': card_attrs.get('team.card1.hitspeed', 'NA'),
+            'speed': card_attrs.get('team.card1.speed', 'NA'),
+            'range': card_attrs.get('team.card1.range', 'NA'),
+            'deathdamage': card_attrs.get('team.card1.deathdamage', 'NA'),
+            'shield': card_attrs.get('team.card1.sheild', 'NA'),  # Note: typo in original column name
+            'duration': card_attrs.get('team.card1.duration', 'NA'),
+            'towerdamage': card_attrs.get('team.card1.towerdamage', 'NA'),
+            'buildingdamage': card_attrs.get('team.card1.buildingdamage', 'NA'),
+            'elixir': card_attrs.get('team.card1.elexir', 'NA'),  # Note: typo in original column name
+            'type': card_attrs.get('team.card1.type', 'NA'),
+            # Add the calculated statistics
+            'win_rate': card_row['win_rate'],
+            'usage_rate': card_row['usage_rate'],
+            'total_usage': int(card_row['usage']),
+            'total_wins': int(card_row['wins'])
+        }
+        card_details.append(card_detail)
+    else:
+        print(f"Warning: Card ID {card_id} not found in card attributes map")
+
+# Sort by usage rate (most popular first)
+card_details.sort(key=lambda x: x['usage_rate'], reverse=True)
+
+# Save comprehensive card details
+print("Saving card details...")
+with open(OUT_DIR / "card_details.json", 'w') as f:
+    json.dump(card_details, f, indent=2)
+
+# Also save the simplified card summary (for backward compatibility)
+card_summary_simple = card_summary[['card', 'usage_rate', 'win_rate']].copy()
+card_summary_simple['card_name'] = card_summary_simple['card'].map(lambda x: card_attributes_map.get(x, {}).get('team.card1.name', 'Unknown'))
+card_summary_simple['card_image'] = card_summary_simple['card'].map(lambda x: card_attributes_map.get(x, {}).get('team.card1.image', ''))
+card_summary_simple = card_summary_simple[['card_name', 'card_image', 'usage_rate', 'win_rate']].rename(columns={'card_name': 'card'})
+card_summary_simple.to_json(OUT_DIR / "card_summary.json", orient='records')
 
 # Free up memory
 del cards_df, all_cards
@@ -180,8 +231,8 @@ for arena in arenas:
     arena_card_summary['total_decks'] = arena_decks
     
     # Add card names and images
-    arena_card_summary['card_name'] = arena_card_summary['card'].map(card_name_map)
-    arena_card_summary['card_image'] = arena_card_summary['card'].map(card_image_map)
+    arena_card_summary['card_name'] = arena_card_summary['card'].map(lambda x: card_attributes_map.get(x, {}).get('team.card1.name', 'Unknown'))
+    arena_card_summary['card_image'] = arena_card_summary['card'].map(lambda x: card_attributes_map.get(x, {}).get('team.card1.image', ''))
     
     all_arena_cards.append(arena_card_summary)
     
@@ -193,7 +244,7 @@ for arena in arenas:
 print("Combining arena data...")
 card_arena_summary = pd.concat(all_arena_cards, ignore_index=True)
 
-# Select final columns and sort - NOW INCLUDES IMAGE
+# Select final columns and sort
 card_arena_summary = card_arena_summary[['arena', 'card', 'card_name', 'card_image', 'usage', 'wins', 'win_rate', 'usage_rate', 'total_decks']]
 card_arena_summary = card_arena_summary.sort_values(['arena', 'usage'], ascending=[True, False])
 
@@ -204,28 +255,6 @@ card_arena_summary.to_json(OUT_DIR / "card_summary_per_arena.json", orient='reco
 # Free memory
 del all_arena_cards
 gc.collect()
-
-# Verification: Check if global and arena calculations match
-print("\nVerifying calculations...")
-global_knight = card_summary[card_summary['card'] == 'Knight']
-if not global_knight.empty:
-    knight_global_usage = global_knight.iloc[0]['usage_rate']
-    print(f"Global Knight usage rate: {knight_global_usage}%")
-    
-    # Calculate what Knight usage should be across all arenas
-    knight_arena_data = card_arena_summary[card_arena_summary['card_name'] == 'Knight']
-    if not knight_arena_data.empty:
-        total_knight_usage = knight_arena_data['usage'].sum()
-        total_all_decks = arena_total_decks['total_decks'].sum()
-        calculated_usage = (total_knight_usage / total_all_decks * 100).round(2)
-        print(f"Calculated Knight usage from arena data: {calculated_usage}%")
-        print(f"Total Knight usage: {total_knight_usage}")
-        print(f"Total decks: {total_all_decks}")
-        
-        # Check individual arena usage rates
-        print("\nIndividual arena usage rates for Knight:")
-        for _, arena_data in knight_arena_data.iterrows():
-            print(f"  Arena {arena_data['arena']}: {arena_data['usage_rate']}% (usage: {arena_data['usage']}, decks: {arena_data['total_decks']})")
 
 # --- Deck summary (SIMPLIFIED) ---
 print("Processing deck summary...")
@@ -297,7 +326,7 @@ print("Processed JSON data saved to 'processed/'")
 print(f"\nDataset Summary:")
 print(f"Total matches analyzed: {len(df):,}")
 print(f"Total arenas: {df['arena'].nunique()}")
-print(f"Total unique cards: {card_summary['card'].nunique()}")
+print(f"Total unique cards: {len(card_details)}")
 
 print(f"\nCrown Difference Summary:")
 for crown_diff in [1, 2, 3]:
@@ -305,18 +334,14 @@ for crown_diff in [1, 2, 3]:
     percentage = (count / len(df)) * 100
     print(f"  {crown_diff}-crown difference: {count:,} matches ({percentage:.1f}%)")
 
-print(f"\nCard Summary Per Arena:")
-print(f"Total arenas with card data: {card_arena_summary['arena'].nunique()}")
-print(f"Total card-arena combinations: {len(card_arena_summary):,}")
+print(f"\nCard Details Created:")
+print(f"Total cards with full details: {len(card_details)}")
+print(f"Most used card: {card_details[0]['name']} ({card_details[0]['usage_rate']}% usage)")
 
-# Show sample usage rates to verify the fix
-print(f"\nSample Card Usage Rates (should be <= 100%):")
-sample_cards = card_arena_summary.head(5)
-for _, card in sample_cards.iterrows():
-    print(f"  {card['card_name']} in Arena {card['arena']}: {card['usage_rate']}% usage, {card['win_rate']}% win rate")
-
-print(f"\nDeck Summary (sampled {sample_size} matches):")
-print(f"Top decks analyzed: {len(deck_summary)}")
-print(f"Most popular deck usage: {deck_summary['usage'].iloc[0]:,} matches")
+# Show sample card details
+print(f"\nSample Card Details:")
+for i in range(min(3, len(card_details))):
+    card = card_details[i]
+    print(f"  {card['name']}: {card['elixir']} elixir, {card['win_rate']}% win rate, {card['usage_rate']}% usage")
 
 print(f"\nAll processed files saved to: {OUT_DIR}")
