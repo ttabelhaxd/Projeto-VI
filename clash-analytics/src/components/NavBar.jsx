@@ -1,16 +1,21 @@
 import { useState } from 'react';
 import { useLocation, Link } from 'react-router-dom';
+import crownIcon from '../assets/Crown.png';
+import arenaIcon from '../assets/Arena.png';
+import cardIcon from '../assets/Card.png';
+import cardsIcon from '../assets/Cards.png';
+import decksIcon from '../assets/Deck.png';
 
 const NavBar = () => {
   const location = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const navItems = [
-    { path: "/crowns-arena", label: "Crowns Per Arena", icon: "👑" },
-    { path: "/arena-stats", label: "Arena Stats", icon: "🏟️" },
-    { path: "/card-usage", label: "Card Usage", icon: "🎯" },
-    { path: "/card-comparison", label: "Card Comparison", icon: "🃏" },
-    { path: "/decks", label: "Decks", icon: "♣" },
+    { path: "/crowns-arena", label: "Crowns Per Arena", icon: <img src={crownIcon} alt="Crown" className="w-6 h-6 inline-block" /> },
+    { path: "/arena-stats", label: "Arena Stats", icon: <img src={arenaIcon} alt="Arena" className="w-6 h-6 inline-block" /> },
+    { path: "/card-usage", label: "Card Usage", icon: <img src={cardIcon} alt="Card" className="w-6 h-6 inline-block" /> },
+    { path: "/card-comparison", label: "Card Comparison", icon: <img src={cardsIcon} alt="Cards" className="w-6 h-6 inline-block" /> },
+    { path: "/decks", label: "Decks", icon: <img src={decksIcon} alt="Deck" className="w-6 h-6 inline-block" /> },
   ];
 
   const isActive = (path) => location.pathname === path;
