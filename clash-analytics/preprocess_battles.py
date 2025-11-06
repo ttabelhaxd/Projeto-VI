@@ -2,6 +2,7 @@ import pandas as pd
 from pathlib import Path
 import json
 import gc
+from collections import defaultdict
 
 # File paths
 DATA_FILE = Path("data/BattlesStaging_01042021_WL_tagged.csv")
@@ -136,10 +137,11 @@ for _, card_row in card_summary.iterrows():
         card_attrs = card_attributes_map[card_id]
         
         card_detail = {
+            'id': card_id,
             'name': none_if_nan(card_attrs.get('team.card1.name', 'Unknown')),
             'image': none_if_nan(card_attrs.get('team.card1.image', '')),
             'hp': none_if_nan(card_attrs.get('team.card1.hp', None)),
-            'damage': none_if_nan(card_attrs.get('team.card1.damage', None)),  # corrected field
+            'damage': none_if_nan(card_attrs.get('team.card1.damage', None)),
             'radius': none_if_nan(card_attrs.get('team.card1.radius', None)),
             'hitspeed': none_if_nan(card_attrs.get('team.card1.hitspeed', None)),
             'speed': none_if_nan(card_attrs.get('team.card1.speed', None)),
@@ -240,41 +242,83 @@ card_arena_summary.to_json(OUT_DIR / "card_summary_per_arena.json", orient='reco
 del all_arena_cards
 gc.collect()
 
-# --- Deck summary (SIMPLIFIED) ---
-print("Processing deck summary...")
+# --- OPTIMIZED: Enhanced deck analysis with crown statistics ---
+print("Processing enhanced deck analysis...")
 
-sample_size = min(50000, len(df))
-df_sample = df.sample(n=sample_size, random_state=42)
+# Use larger sample for better deck statistics (but not too large)
+deck_sample_size = min(100000, len(df))
+print(f"Using sample of {deck_sample_size} matches for deck analysis...")
+df_deck_sample = df.sample(n=deck_sample_size, random_state=42)
 
-def deck_sig_fast(cards):
-    return frozenset(cards) if cards else frozenset()
+# Create deck signature function
+def deck_to_sorted_list(cards):
+    return sorted(cards) if cards else []
 
-df_sample['winner_deck'] = df_sample['winner_cards'].apply(deck_sig_fast)
-df_sample['loser_deck'] = df_sample['loser_cards'].apply(deck_sig_fast)
+# Process decks in batches to save memory
+print("Processing decks in batches...")
+deck_stats = defaultdict(lambda: {'usage': 0, 'wins': 0, 'total_crowns': 0, 'elixir_sum': 0})
 
-winner_decks = df_sample[['winner_deck']].copy()
-winner_decks['win'] = 1
-winner_decks = winner_decks.rename(columns={'winner_deck': 'deck'})
+# Process winner decks
+for idx, row in df_deck_sample.iterrows():
+    if row['winner_cards']:
+        deck_cards = deck_to_sorted_list(row['winner_cards'])
+        if len(deck_cards) == 8:  # Only complete decks
+            deck_key = '|'.join(deck_cards)
+            deck_stats[deck_key]['usage'] += 1
+            deck_stats[deck_key]['wins'] += 1
+            deck_stats[deck_key]['total_crowns'] += row['winner.crowns']
+            # Calculate elixir cost
+            total_elixir = sum([card_attributes_map.get(c, {}).get('team.card1.elexir', 0) for c in deck_cards if c in card_attributes_map])
+            deck_stats[deck_key]['elixir_sum'] += total_elixir / 8
 
-loser_decks = df_sample[['loser_deck']].copy()
-loser_decks['win'] = 0
-loser_decks = loser_decks.rename(columns={'loser_deck': 'deck'})
+# Process loser decks  
+for idx, row in df_deck_sample.iterrows():
+    if row['loser_cards']:
+        deck_cards = deck_to_sorted_list(row['loser_cards'])
+        if len(deck_cards) == 8:  # Only complete decks
+            deck_key = '|'.join(deck_cards)
+            deck_stats[deck_key]['usage'] += 1
+            deck_stats[deck_key]['wins'] += 0  # loser doesn't get a win
+            deck_stats[deck_key]['total_crowns'] += row['loser.crowns']
+            # Calculate elixir cost
+            total_elixir = sum([card_attributes_map.get(c, {}).get('team.card1.elexir', 0) for c in deck_cards if c in card_attributes_map])
+            deck_stats[deck_key]['elixir_sum'] += total_elixir / 8
 
-all_decks = pd.concat([winner_decks, loser_decks], ignore_index=True)
+print(f"Found {len(deck_stats)} unique decks")
 
-deck_summary = all_decks.groupby('deck').agg(
-    usage=('deck', 'count'),
-    wins=('win', 'sum')
-).reset_index()
+# Convert to list and calculate metrics
+enhanced_deck_summary = []
+for deck_string, stats in deck_stats.items():
+    cards = deck_string.split('|')
+    
+    # Get card names and images
+    card_details_list = []
+    for card_id in cards:
+        if card_id in card_attributes_map:
+            card_details_list.append({
+                'id': card_id,
+                'name': card_attributes_map[card_id].get('team.card1.name', 'Unknown'),
+                'image': card_attributes_map[card_id].get('team.card1.image', ''),
+                'elixir': card_attributes_map[card_id].get('team.card1.elexir', 0)
+            })
+    
+    enhanced_deck_summary.append({
+        'deck': deck_string,
+        'cards': card_details_list,
+        'usage': stats['usage'],
+        'wins': stats['wins'],
+        'win_rate': round((stats['wins'] / stats['usage'] * 100), 2) if stats['usage'] > 0 else 0,
+        'avg_crowns': round(stats['total_crowns'] / stats['usage'], 2) if stats['usage'] > 0 else 0,
+        'avg_elixir': round(stats['elixir_sum'] / stats['usage'], 2) if stats['usage'] > 0 else 0
+    })
 
-deck_summary['deck_string'] = deck_summary['deck'].apply(lambda x: '|'.join(sorted(x)) if x else '')
-deck_summary['win_rate'] = (deck_summary['wins'] / deck_summary['usage'] * 100).round(2)
+# Sort by usage and take top 1000 (more than before for better filtering)
+enhanced_deck_summary.sort(key=lambda x: x['usage'], reverse=True)
+enhanced_deck_summary = enhanced_deck_summary[:1000]
 
-deck_summary = deck_summary.sort_values('usage', ascending=False).head(200)
-deck_summary = deck_summary[['deck_string', 'usage', 'wins', 'win_rate']].rename(columns={'deck_string': 'deck'})
-
-print("Saving deck summary...")
-deck_summary.to_json(OUT_DIR / "deck_summary.json", orient='records')
+print(f"Saving enhanced deck summary (top {len(enhanced_deck_summary)} decks)...")
+with open(OUT_DIR / "deck_analysis.json", 'w') as f:
+    json.dump(enhanced_deck_summary, f, indent=2)
 
 # --- Arena summary ---
 print("Processing arena summary...")
@@ -317,9 +361,12 @@ print(f"\nCard Details Created:")
 print(f"Total cards with full details: {len(card_details)}")
 print(f"Most used card: {card_details[0]['name']} ({card_details[0]['usage_rate']}% usage)")
 
-print(f"\nSample Card Details:")
-for i in range(min(3, len(card_details))):
-    card = card_details[i]
-    print(f"  {card['name']}: {card['elixir']} elixir, {card['win_rate']}% win rate, {card['usage_rate']}% usage")
+print(f"\nDeck Analysis:")
+print(f"Total unique decks analyzed: {len(enhanced_deck_summary)}")
+if enhanced_deck_summary:
+    print(f"Most used deck: {len(enhanced_deck_summary[0]['cards'])} cards, {enhanced_deck_summary[0]['usage']} uses")
+    print(f"  Win rate: {enhanced_deck_summary[0]['win_rate']}%")
+    print(f"  Avg crowns: {enhanced_deck_summary[0]['avg_crowns']}")
+    print(f"  Avg elixir: {enhanced_deck_summary[0]['avg_elixir']}")
 
 print(f"\nAll processed files saved to: {OUT_DIR}")
