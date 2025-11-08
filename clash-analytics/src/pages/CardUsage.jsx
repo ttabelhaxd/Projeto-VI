@@ -478,7 +478,7 @@ export default function CardUsage() {
             <button
               key={arena}
               onClick={() => handleArenaSelect(arena)}
-              className={`px-3 py-2 rounded text-sm font-medium transition-colors ${
+              className={`px-2.5 py-2 rounded text-sm font-medium transition-colors ${
                 selectedArenas.includes(arena)
                   ? "bg-blue-500 text-white hover:bg-blue-600"
                   : "bg-gray-200 text-gray-700 hover:bg-gray-300"
