@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as d3 from "d3";
 import useClashData from "../hooks/useClashData";
+import { stringify } from "postcss";
 
 export default function ArenaStats() {
   const { data, loading, error } = useClashData("arenaStats");
@@ -225,7 +226,7 @@ export default function ArenaStats() {
           .style("opacity", 1)
           .html(`
             <div class="font-semibold">${d.arena}</div>
-            <div>Avg Duration: <span class="font-medium">${Math.round(d.avgDuration)}s</span></div>
+            <div>Avg Duration: <span class="font-medium">${Math.floor(d.avgDuration / 60)}m ${Math.round(d.avgDuration % 60)}s</span></div>
             <div>Matches: <span class="font-medium">${d.matches.toLocaleString()}</span></div>
           `)
           .style("left", (event.pageX + 10) + "px")
@@ -505,41 +506,41 @@ export default function ArenaStats() {
           </p>
         </div>
 
-        {/* Toggle Switch */}
-        <div className="flex items-center space-x-3 bg-gray-50 rounded-lg p-2">
-          <span
-            className={`text-sm font-medium px-3 py-1 rounded-md transition-colors ${
+        {/* Card-style buttons */}
+        <div className="flex space-x-3">
+          <button
+            onClick={() => setViewMode("duration")}
+            className={`flex flex-col items-center p-4 rounded-lg border-2 transition-all duration-200 ${
               viewMode === "duration"
-                ? "bg-white text-gray-900 shadow-sm"
-                : "text-gray-600"
+                ? "border-blue-500 bg-blue-50 shadow-md"
+                : "border-gray-200 bg-white hover:border-gray-300"
             }`}
           >
-            Duration
-          </span>
-
-          <button
-            onClick={() =>
-              setViewMode(prev => (prev === "duration" ? "matches" : "duration"))
-            }
-            className="relative inline-flex h-6 w-11 items-center rounded-full bg-gray-200 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-          >
-            <span
-              className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                viewMode === "matches" ? "translate-x-6" : "translate-x-1"
-              }`}
-            />
+            <div className={`text-lg font-semibold ${
+              viewMode === "duration" ? "text-blue-700" : "text-gray-600"
+            }`}>
+              ⏱️ Duration
+            </div>
+            <div className="text-sm text-gray-500 mt-1">Avg. match time</div>
           </button>
 
-          <span
-            className={`text-sm font-medium px-3 py-1 rounded-md transition-colors ${
+          <button
+            onClick={() => setViewMode("matches")}
+            className={`flex flex-col items-center p-4 rounded-lg border-2 transition-all duration-200 ${
               viewMode === "matches"
-                ? "bg-white text-gray-900 shadow-sm"
-                : "text-gray-600"
+                ? "border-green-500 bg-green-50 shadow-md"
+                : "border-gray-200 bg-white hover:border-gray-300"
             }`}
           >
-            Game Count
-          </span>
+            <div className={`text-lg font-semibold ${
+              viewMode === "matches" ? "text-green-700" : "text-gray-600"
+            }`}>
+              📊 Game Count
+            </div>
+            <div className="text-sm text-gray-500 mt-1">Total matches</div>
+          </button>
         </div>
+
       </div>
 
       {/* Arena Filter Accordion */}
