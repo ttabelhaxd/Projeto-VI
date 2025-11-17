@@ -1,10 +1,11 @@
-// src/pages/ArenaStats.jsx
 import { useEffect, useRef, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import * as d3 from "d3";
 import useClashData from "../hooks/useClashData";
-import { stringify } from "postcss";
 
 export default function ArenaStats() {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { data, loading, error } = useClashData("arenaStats");
   const svgRef = useRef();
   const [viewMode, setViewMode] = useState("duration");
@@ -13,7 +14,6 @@ export default function ArenaStats() {
   const [showFilters, setShowFilters] = useState(false);
   const [arenaNameMap, setArenaNameMap] = useState({});
 
-  // Initialize arenas when data loads
   useEffect(() => {
     if (!data || !data.length) return;
 
@@ -24,10 +24,8 @@ export default function ArenaStats() {
       arena: d.arena
     }));
 
-    // Get all unique arenas and create sequential names
     const uniqueArenas = [...new Set(parsedData.map(d => d.arena))].sort((a, b) => a - b);
     
-    // Create mapping from original IDs to sequential names
     const nameMapping = {};
     const sequentialArenas = uniqueArenas.map((arenaId, index) => {
       const sequentialName = `Arena ${index + 1}`;
@@ -38,19 +36,24 @@ export default function ArenaStats() {
     setArenaNameMap(nameMapping);
     setAllArenas(sequentialArenas);
     
-    // Initialize selected arenas with all arenas if empty
-    if (selectedArenas.length === 0) {
+    const arenaFromUrl = searchParams.get('arena');
+    
+    if (arenaFromUrl && sequentialArenas.includes(arenaFromUrl)) {
+      setSelectedArenas([arenaFromUrl]);
+      setShowFilters(true); 
+    } else if (selectedArenas.length === 0) {
       setSelectedArenas(sequentialArenas);
     }
-  }, [data]);
+  }, [data, searchParams]);
 
-  // Main chart rendering effect
+  const handleBarClick = (arenaName) => {
+    navigate(`/crowns-arena?arena=${encodeURIComponent(arenaName)}`);
+  };
+
   useEffect(() => {
     if (!data || !data.length || selectedArenas.length === 0 || Object.keys(arenaNameMap).length === 0) {
-      // Clear chart if no data or no selected arenas
       d3.select(svgRef.current).selectAll("*").remove();
       
-      // Show message when no arenas are selected
       if (selectedArenas.length === 0 && data && data.length) {
         const svg = d3.select(svgRef.current)
           .attr("width", 1000)
@@ -66,7 +69,6 @@ export default function ArenaStats() {
       return;
     }
 
-    // Clear previous SVG
     d3.select(svgRef.current).selectAll("*").remove();
 
     const parsedData = data.map(d => ({
@@ -76,18 +78,15 @@ export default function ArenaStats() {
       arena: d.arena
     }));
 
-    // Create reverse mapping from sequential name to original ID
     const reverseNameMap = {};
     Object.keys(arenaNameMap).forEach(originalId => {
       reverseNameMap[arenaNameMap[originalId]] = originalId;
     });
 
-    // Filter data based on selected arenas (using original IDs)
     const filteredData = parsedData.filter(d => 
       selectedArenas.includes(arenaNameMap[d.arena])
     );
 
-    // Aggregate per arena using sequential names
     const arenaMap = filteredData.reduce((acc, d) => {
       const arenaName = arenaNameMap[d.arena];
       if (!acc[arenaName]) acc[arenaName] = { totalDuration: 0, matches: 0 };
@@ -98,19 +97,17 @@ export default function ArenaStats() {
 
     const chartData = Object.entries(arenaMap).map(([arenaName, vals]) => ({
       arena: arenaName,
-      arenaOriginal: reverseNameMap[arenaName], // Keep original for reference if needed
+      arenaOriginal: reverseNameMap[arenaName], 
       avgDuration: vals.matches ? vals.totalDuration / vals.matches : 0,
       matches: vals.matches
     }));
 
-    // Sort arenas numerically by sequential number
     chartData.sort((a, b) => {
       const aNum = parseInt(a.arena.replace("Arena ", ""));
       const bNum = parseInt(b.arena.replace("Arena ", ""));
       return aNum - bNum;
     });
 
-    // If no data after filtering, show message and return
     if (chartData.length === 0) {
       const svg = d3.select(svgRef.current);
       svg.append("text")
@@ -123,7 +120,6 @@ export default function ArenaStats() {
       return;
     }
 
-    // Dimensions
     const margin = { top: 80, right: 40, bottom: 120, left: 100 };
     const width = 1000 - margin.left - margin.right;
     const height = 600 - margin.top - margin.bottom;
@@ -135,12 +131,10 @@ export default function ArenaStats() {
       .append("g")
       .attr("transform", `translate(${margin.left},${margin.top})`);
 
-    // Values based on mode
     const dataValues = chartData.map(d =>
       viewMode === "duration" ? d.avgDuration : d.matches
     );
 
-    // Scales
     const x = d3
       .scaleBand()
       .domain(chartData.map(d => d.arena))
@@ -153,7 +147,6 @@ export default function ArenaStats() {
       .nice()
       .range([height, 0]);
 
-    // Color scale
     const color =
       viewMode === "duration"
         ? d3
@@ -165,7 +158,7 @@ export default function ArenaStats() {
             .domain([0, d3.max(dataValues)])
             .range(["#3B82F6", "#8B5CF6", "#EC4899"]);
 
-    // Grid lines
+   
     svg
       .append("g")
       .attr("class", "grid")
@@ -179,7 +172,7 @@ export default function ArenaStats() {
       .style("stroke-dasharray", "2,2")
       .style("opacity", 0.7);
 
-    // Bars
+    
     svg
       .selectAll(".bar")
       .data(chartData)
@@ -199,6 +192,7 @@ export default function ArenaStats() {
       .attr("rx", 6)
       .attr("ry", 6)
       .style("cursor", "pointer")
+      .style("transition", "all 0.2s ease")
       .on("mouseover", function (event, d) {
         d3.select(this)
           .transition()
@@ -218,9 +212,9 @@ export default function ArenaStats() {
             height -
               y(viewMode === "duration" ? d.avgDuration : d.matches) +
               5
-          );
+          )
+          .style("filter", "drop-shadow(0 0 6px rgba(0,0,0,0.3))");
 
-        // Tooltip
         const tooltip = d3.select("#arena-tooltip");
         tooltip
           .style("opacity", 1)
@@ -228,6 +222,7 @@ export default function ArenaStats() {
             <div class="font-semibold">${d.arena}</div>
             <div>Avg Duration: <span class="font-medium">${Math.floor(d.avgDuration / 60)}m ${Math.round(d.avgDuration % 60)}s</span></div>
             <div>Matches: <span class="font-medium">${d.matches.toLocaleString()}</span></div>
+            <div class="text-xs text-blue-400 mt-1">Click to view crown statistics →</div>
           `)
           .style("left", (event.pageX + 10) + "px")
           .style("top", (event.pageY - 10) + "px");
@@ -244,13 +239,15 @@ export default function ArenaStats() {
           .attr(
             "height",
             height - y(viewMode === "duration" ? d.avgDuration : d.matches)
-          );
+          )
+          .style("filter", "none");
 
-        // Hide tooltip
         d3.select("#arena-tooltip").style("opacity", 0);
+      })
+      .on("click", function (event, d) {
+        handleBarClick(d.arena);
       });
 
-    // Value labels
     svg
       .selectAll(".value-label")
       .data(chartData)
@@ -294,7 +291,6 @@ export default function ArenaStats() {
         return value > d3.max(dataValues) * 0.7 ? "1px 1px 2px rgba(0,0,0,0.5)" : "none";
       });
 
-    // X-axis
     svg
       .append("g")
       .attr("transform", `translate(0,${height})`)
@@ -307,7 +303,6 @@ export default function ArenaStats() {
       .attr("dx", "-0.8em")
       .attr("dy", "0.15em");
 
-    // Y-axis formatting
     const yAxis =
       viewMode === "duration"
         ? d3.axisLeft(y).ticks(8).tickFormat(d => `${d}s`)
@@ -326,7 +321,6 @@ export default function ArenaStats() {
       .style("font-size", "11px")
       .style("font-weight", "500");
 
-    // Y-axis label
     svg
       .append("text")
       .attr("transform", "rotate(-90)")
@@ -342,7 +336,6 @@ export default function ArenaStats() {
           : "Number of Matches"
       );
 
-    // X-axis label
     svg
       .append("text")
       .attr("x", width / 2)
@@ -353,7 +346,6 @@ export default function ArenaStats() {
       .style("font-weight", "600")
       .text("Arena Levels");
 
-    // Title + subtitle
     svg
       .append("text")
       .attr("x", width / 2)
@@ -381,7 +373,6 @@ export default function ArenaStats() {
           : `Showing ${selectedArenas.length} of ${allArenas.length} arenas`
       );
 
-    // Legend
     const legendWidth = 200;
     const legendHeight = 20;
     const legend = svg
@@ -447,7 +438,6 @@ export default function ArenaStats() {
       .text(viewMode === "duration" ? "Duration Scale" : "Match Count Scale");
   }, [data, viewMode, selectedArenas, allArenas, arenaNameMap]);
 
-  // Filter handlers
   const handleSelectAll = () => {
     setSelectedArenas([...allArenas]);
   };
@@ -490,7 +480,6 @@ export default function ArenaStats() {
 
   return (
     <div className="bg-white rounded-lg p-6 shadow-lg">
-      {/* Tooltip */}
       <div
         id="arena-tooltip"
         className="fixed opacity-0 bg-gray-900 text-white px-3 py-2 rounded-lg text-sm pointer-events-none transition-opacity duration-200 shadow-lg z-50"
@@ -504,9 +493,25 @@ export default function ArenaStats() {
               ? "Analysis of average match duration across different arena levels"
               : "Analysis of total games played across different arena levels"}
           </p>
+          <p className="text-sm text-blue-600 mt-2">
+            💡 Click on any bar to view crown statistics for that arena
+          </p>
+          {searchParams.get('arena') && (
+            <p className="text-sm text-green-600 mt-1">
+              🎯 Currently viewing: <strong>{searchParams.get('arena')}</strong>
+              <button
+                onClick={() => {
+                  setSelectedArenas([...allArenas]);
+                  navigate('/arena-stats');
+                }}
+                className="ml-2 px-2 py-1 text-xs bg-gray-200 text-gray-700 rounded hover:bg-gray-300 transition-colors"
+              >
+                Show All Arenas
+              </button>
+            </p>
+          )}
         </div>
 
-        {/* Card-style buttons */}
         <div className="flex space-x-3">
           <button
             onClick={() => setViewMode("duration")}
@@ -540,10 +545,8 @@ export default function ArenaStats() {
             <div className="text-sm text-gray-500 mt-1">Total matches</div>
           </button>
         </div>
-
       </div>
 
-      {/* Arena Filter Accordion */}
       <div className="mb-6 border border-gray-200 rounded-lg">
         <button
           onClick={() => setShowFilters(!showFilters)}
@@ -608,7 +611,6 @@ export default function ArenaStats() {
         )}
       </div>
 
-      {/* Chart */}
       <div className="flex justify-center overflow-x-auto">
         <svg ref={svgRef} className="bar-chart"></svg>
       </div>
@@ -616,8 +618,8 @@ export default function ArenaStats() {
       <div className="mt-4 text-sm text-gray-500 text-center">
         <p>
           {viewMode === "duration"
-            ? "Hover over bars to see match counts | Arenas ordered numerically"
-            : "Hover over bars to see average durations | Arenas ordered numerically"}
+            ? "Hover over bars to see match counts | Click to view crown statistics | Arenas ordered numerically"
+            : "Hover over bars to see average durations | Click to view crown statistics | Arenas ordered numerically"}
         </p>
       </div>
     </div>

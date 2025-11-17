@@ -1,9 +1,11 @@
-// clash-analytics/src/pages/CardUsage.jsx
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom"; 
 import * as d3 from "d3";
 import useClashData from "../hooks/useClashData";
+import { GitCompare } from 'lucide-react';
 
 export default function CardUsage() {
+  const navigate = useNavigate(); 
   const {
     data: cardData,
     loading: cardLoading,
@@ -16,6 +18,7 @@ export default function CardUsage() {
   } = useClashData("cardSummaryArena");
   const scatterRef = useRef();
   const modalRef = useRef();
+  const tableRef = useRef();
   const [topN, setTopN] = useState(0);
   const [selectedCard, setSelectedCard] = useState(null);
   const [selectedArenas, setSelectedArenas] = useState([]);
@@ -24,14 +27,14 @@ export default function CardUsage() {
     key: "usage_rate",
     direction: "desc",
   });
+  const [selectedCardsForComparison, setSelectedCardsForComparison] = useState([]);
+  const [selectedCardsForDeckAnalysis, setSelectedCardsForDeckAnalysis] = useState([]);
 
-  // Debug data structure
   useEffect(() => {
     if (arenaCardData.length > 0) {
       console.log("Arena card data sample:", arenaCardData[0]);
       console.log("Available fields:", Object.keys(arenaCardData[0]));
 
-      // Check Knight data specifically
       const knightData = arenaCardData.filter(
         (item) => item.card_name === "Knight" || item.card === "Knight"
       );
@@ -39,7 +42,6 @@ export default function CardUsage() {
     }
   }, [arenaCardData]);
 
-  // Create arena name mapping like in CrownsArena
   const getArenaNameMap = () => {
     if (!arenaCardData.length) return {};
     const sortedArenas = [
@@ -54,7 +56,6 @@ export default function CardUsage() {
 
   const arenaNameMap = getArenaNameMap();
 
-  // Set available arenas when arena card data loads
   useEffect(() => {
     if (arenaCardData.length > 0) {
       const arenas = [...new Set(arenaCardData.map((item) => item.arena))].sort(
@@ -64,29 +65,24 @@ export default function CardUsage() {
     }
   }, [arenaCardData]);
 
-  // Set topN to show all cards when data loads
   useEffect(() => {
     if (cardData.length > 0 && topN === 0) {
       setTopN(cardData.length);
     }
   }, [cardData, topN]);
 
-  // CORRECTED: Get filtered data based on arena selection
   const getFilteredData = () => {
     if (selectedArenas.length === 0) {
       return cardData;
     } else {
-      // Calculate weighted average based on total decks in each arena
       const cardMap = new Map();
 
-      // First, get total decks for selected arenas and calculate weights
       let totalDecksSelected = 0;
       const arenaWeights = {};
 
       selectedArenas.forEach((arena) => {
         const arenaItems = arenaCardData.filter((item) => item.arena === arena);
         if (arenaItems.length > 0) {
-          // Get total_decks from the first item (same for all cards in same arena)
           const arenaDecks = arenaItems[0].total_decks;
           arenaWeights[arena] = arenaDecks;
           totalDecksSelected += arenaDecks;
@@ -96,14 +92,13 @@ export default function CardUsage() {
       console.log("Total decks selected:", totalDecksSelected);
       console.log("Arena weights:", arenaWeights);
 
-      // Now calculate weighted usage rates and overall stats
       arenaCardData.forEach((item) => {
         if (selectedArenas.includes(item.arena)) {
           const cardKey = item.card_name || item.card;
           if (!cardMap.has(cardKey)) {
             cardMap.set(cardKey, {
               card: cardKey,
-              card_image: item.card_image, // Include card image
+              card_image: item.card_image, 
               total_usage: 0,
               total_wins: 0,
               weighted_usage_sum: 0,
@@ -117,7 +112,6 @@ export default function CardUsage() {
           card.total_wins += item.wins;
           card.arenas.add(item.arena);
 
-          // Add weighted contribution to usage rate
           if (totalDecksSelected > 0) {
             const arenaWeight = arenaWeights[item.arena] / totalDecksSelected;
             card.weighted_usage_sum += item.usage_rate * arenaWeight;
@@ -134,7 +128,6 @@ export default function CardUsage() {
         }
       });
 
-      // Calculate final rates
       const result = Array.from(cardMap.values()).map((card) => {
         const usage_rate = card.weighted_usage_sum;
         const win_rate =
@@ -152,7 +145,6 @@ export default function CardUsage() {
         };
       });
 
-      // Debug Knight calculation
       const knightResult = result.find((card) => card.card === "Knight");
       if (knightResult) {
         console.log("Knight calculation:", {
@@ -169,7 +161,6 @@ export default function CardUsage() {
 
   const filteredData = getFilteredData();
 
-  // Sort data based on current sort configuration
   const getSortedData = () => {
     if (!filteredData.length) return [];
 
@@ -214,7 +205,6 @@ export default function CardUsage() {
 
   const sortedData = getSortedData();
 
-  // Handle sort click
   const handleSort = (key) => {
     setSortConfig((prevConfig) => ({
       key,
@@ -225,16 +215,101 @@ export default function CardUsage() {
     }));
   };
 
-  // Get sort indicator
   const getSortIndicator = (key) => {
     if (sortConfig.key !== key) return "↕️";
     return sortConfig.direction === "asc" ? "↑" : "↓";
   };
 
+  const getSortKeyDisplayName = (key) => {
+    const displayNames = {
+      "usage_rate": "Usage Rate",
+      "win_rate": "Win Rate", 
+      "card": "Card Name",
+      "total_usage": "Total Usage"
+    };
+    return displayNames[key] || key.replace("_", " ");
+  };
+
+  const scrollToCard = (cardName) => {
+    const cardRow = document.getElementById(`card-row-${cardName}`);
+    if (cardRow) {
+      cardRow.scrollIntoView({ behavior: "smooth", block: "center" });
+      cardRow.classList.add("bg-yellow-200");
+      setTimeout(() => {
+        cardRow.classList.remove("bg-yellow-200");
+        cardRow.classList.add("transition-colors", "duration-1000");
+      }, 100);
+      setTimeout(() => {
+        cardRow.classList.remove("bg-yellow-200", "transition-colors", "duration-1000");
+      }, 1100);
+    }
+  };
+
+  const handleCardComparisonSelect = (card) => {
+    setSelectedCardsForComparison(prev => {
+      if (prev.some(selected => selected.card === card.card)) {
+        return prev.filter(selected => selected.card !== card.card);
+      }
+      
+      if (prev.length < 2) {
+        return [...prev, card];
+      }
+      
+      return [prev[1], card];
+    });
+  };
+
+  const navigateToComparison = () => {
+    if (selectedCardsForComparison.length === 2) {
+      const card1 = selectedCardsForComparison[0].card;
+      const card2 = selectedCardsForComparison[1].card;
+      navigate(`/card-comparison?card1=${encodeURIComponent(card1)}&card2=${encodeURIComponent(card2)}`);
+    }
+  };
+
+  const clearComparisonSelection = () => {
+    setSelectedCardsForComparison([]);
+  };
+
+  const isCardSelectedForComparison = (card) => {
+    return selectedCardsForComparison.some(selected => selected.card === card.card);
+  };
+
+  const handleCardSelectForDeckAnalysis = (card) => {
+    setSelectedCardsForDeckAnalysis(prev => {
+      if (prev.some(selected => selected.card === card.card)) {
+        return prev.filter(selected => selected.card !== card.card);
+      }
+      
+      if (prev.length < 8) {
+        return [...prev, card];
+      }
+      
+      return prev;
+    });
+  };
+
+  const navigateToDecksWithCards = () => {
+    if (selectedCardsForDeckAnalysis.length > 0) {
+      const cardParams = selectedCardsForDeckAnalysis.map(card => 
+        `card=${encodeURIComponent(card.card)}`
+      ).join('&');
+      
+      navigate(`/decks?${cardParams}`);
+    }
+  };
+
+  const clearDeckAnalysisSelection = () => {
+    setSelectedCardsForDeckAnalysis([]);
+  };
+
+  const isCardSelectedForDeckAnalysis = (card) => {
+    return selectedCardsForDeckAnalysis.some(selected => selected.card === card.card);
+  };
+
   useEffect(() => {
     if (!sortedData.length || topN === 0) return;
 
-    // Scatter plot data - inverted axes
     const useRates = sortedData.map((d) => d.usage_rate);
     const winRates = sortedData.map((d) => d.win_rate);
 
@@ -251,7 +326,6 @@ export default function CardUsage() {
       .append("g")
       .attr("transform", `translate(${margin.left},${margin.top})`);
 
-    // INVERTED: Use Rate on X-axis, Win Rate on Y-axis
     const x = d3
       .scaleLinear()
       .domain([0, d3.max(useRates)])
@@ -263,36 +337,46 @@ export default function CardUsage() {
       .range([height, 0])
       .nice();
 
-    // Color based on arena selection
-    const getColor = () =>
-      selectedArenas.length === 0 ? "steelblue" : "orange";
+    const getColor = (card) => {
+      if (isCardSelectedForComparison(card)) {
+        return "#DC2626";
+      }
+      if (isCardSelectedForDeckAnalysis(card)) {
+        return "#7C3AED";
+      }
+      return selectedArenas.length === 0 ? "steelblue" : "orange";
+    };
 
-    // Add circles for each card - inverted coordinates
     svg
       .append("g")
       .selectAll("circle")
       .data(sortedData)
       .join("circle")
-      .attr("cx", (d) => x(d.usage_rate)) // Use Rate on X
-      .attr("cy", (d) => y(d.win_rate)) // Win Rate on Y
+      .attr("cx", (d) => x(d.usage_rate))
+      .attr("cy", (d) => y(d.win_rate))
       .attr("r", 6)
-      .attr("fill", getColor())
+      .attr("fill", (d) => getColor(d))
       .attr("stroke", "#333")
       .attr("stroke-width", 1)
-      .style("opacity", 0.7)
+      .style("opacity", (d) => (isCardSelectedForComparison(d) || isCardSelectedForDeckAnalysis(d)) ? 1 : 0.7)
       .on("mouseover", function (event, d) {
         d3.select(this)
           .transition()
           .duration(200)
           .attr("r", 8)
-          .style("opacity", 1);
+          .style("opacity", 1)
+          .style("cursor", "pointer");
       })
       .on("mouseout", function (event, d) {
         d3.select(this)
           .transition()
           .duration(200)
           .attr("r", 6)
-          .style("opacity", 0.7);
+          .style("opacity", (d) => (isCardSelectedForComparison(d) || isCardSelectedForDeckAnalysis(d)) ? 1 : 0.7)
+          .style("cursor", "default");
+      })
+      .on("click", function (event, d) {
+        scrollToCard(d.card);
       })
       .append("title")
       .text((d) => {
@@ -303,7 +387,6 @@ export default function CardUsage() {
         return baseText;
       });
 
-    // X-axis (Use Rate)
     svg
       .append("g")
       .attr("transform", `translate(0,${height})`)
@@ -316,7 +399,6 @@ export default function CardUsage() {
       .attr("color", "#333")
       .style("font-size", "12px");
 
-    // Y-axis (Win Rate)
     svg
       .append("g")
       .call(
@@ -328,7 +410,6 @@ export default function CardUsage() {
       .attr("color", "#333")
       .style("font-size", "12px");
 
-    // X-axis label (Use Rate)
     svg
       .append("text")
       .attr("text-anchor", "middle")
@@ -339,7 +420,6 @@ export default function CardUsage() {
       .style("font-size", "14px")
       .style("font-weight", "bold");
 
-    // Y-axis label (Win Rate)
     svg
       .append("text")
       .attr("text-anchor", "middle")
@@ -351,7 +431,6 @@ export default function CardUsage() {
       .style("font-size", "14px")
       .style("font-weight", "bold");
 
-    // Add grid lines for better readability
     svg
       .append("g")
       .attr("class", "grid")
@@ -366,21 +445,18 @@ export default function CardUsage() {
       .call(d3.axisLeft(y).ticks(10).tickSize(-width).tickFormat(""))
       .style("stroke-dasharray", "3,3")
       .style("opacity", 0.2);
-  }, [sortedData, topN, selectedArenas, arenaNameMap]);
+  }, [sortedData, topN, selectedArenas, arenaNameMap, selectedCardsForComparison, selectedCardsForDeckAnalysis]);
 
-  // Arena selection handler - same as CrownsArena
   const handleArenaSelect = (arena) => {
     setSelectedArenas((prev) =>
       prev.includes(arena) ? prev.filter((a) => a !== arena) : [...prev, arena]
     );
   };
 
-  // NEW: Select all arenas
   const selectAllArenas = () => {
     setSelectedArenas(availableArenas);
   };
 
-  // NEW: Clear arena selection
   const clearArenaSelection = () => {
     setSelectedArenas([]);
   };
@@ -393,7 +469,6 @@ export default function CardUsage() {
     setSelectedCard(null);
   };
 
-  // NEW: Close modal when clicking outside
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (modalRef.current && !modalRef.current.contains(event.target)) {
@@ -403,14 +478,14 @@ export default function CardUsage() {
 
     if (selectedCard) {
       document.addEventListener("mousedown", handleClickOutside);
-      document.body.style.overflow = "hidden"; // Prevent background scrolling
+      document.body.style.overflow = "hidden";
     } else {
-      document.body.style.overflow = "auto"; // Restore scrolling
+      document.body.style.overflow = "auto";
     }
 
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
-      document.body.style.overflow = "auto"; // Cleanup
+      document.body.style.overflow = "auto";
     };
   }, [selectedCard]);
 
@@ -425,6 +500,121 @@ export default function CardUsage() {
 
   return (
     <div className="bg-white rounded-lg p-6 shadow-lg border border-gray-200">
+        <div className="flex items-center justify-between">
+         
+          {selectedCardsForDeckAnalysis.length > 0 && (
+            <button
+              onClick={navigateToDecksWithCards}
+              className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors font-medium flex items-center gap-2"
+            >
+              <GitCompare size={16} />
+              Analyze {selectedCardsForDeckAnalysis.length} Selected Cards
+            </button>
+          )}
+      </div>
+
+      {selectedCardsForComparison.length > 0 && (
+        <div className="mb-6 p-4 bg-blue-50 rounded-lg border-2 border-blue-500">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-lg font-bold text-blue-800">
+              Card Comparison Selection
+            </h3>
+            <div className="flex gap-2">
+              {selectedCardsForComparison.length === 2 && (
+                <button
+                  onClick={navigateToComparison}
+                  className="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors font-medium"
+                >
+                  Compare Selected Cards →
+                </button>
+              )}
+              <button
+                onClick={clearComparisonSelection}
+                className="px-4 py-2 bg-gray-500 text-white rounded-md hover:bg-gray-600 transition-colors font-medium"
+              >
+                Clear Selection
+              </button>
+            </div>
+          </div>
+          
+          <div className="flex flex-wrap gap-3">
+            {selectedCardsForComparison.map((card, index) => (
+              <div key={card.card} className="flex items-center gap-2 bg-white px-3 py-2 rounded-md border border-blue-300">
+                <span className="font-medium text-blue-700">
+                  {index === 0 ? "Card 1:" : "Card 2:"}
+                </span>
+                <span className="font-bold">{card.card}</span>
+                <button
+                  onClick={() => handleCardComparisonSelect(card)}
+                  className="text-red-500 hover:text-red-700 ml-2"
+                >
+                  ✕
+                </button>
+              </div>
+            ))}
+          </div>
+          
+          {selectedCardsForComparison.length === 1 && (
+            <p className="text-blue-600 text-sm mt-2">
+              Select one more card to enable comparison
+            </p>
+          )}
+          {selectedCardsForComparison.length === 2 && (
+            <p className="text-green-600 text-sm mt-2">
+              Ready to compare! Click "Compare Selected Cards" to view detailed comparison.
+            </p>
+          )}
+        </div>
+      )}
+
+      {selectedCardsForDeckAnalysis.length > 0 && (
+        <div className="mb-6 p-4 bg-purple-50 rounded-lg border-2 border-purple-500">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-lg font-bold text-purple-800">
+              Deck Analysis Selection ({selectedCardsForDeckAnalysis.length}/8)
+            </h3>
+            <div className="flex gap-2">
+              <button
+                onClick={navigateToDecksWithCards}
+                className="px-4 py-2 bg-purple-600 text-white rounded-md hover:bg-purple-700 transition-colors font-medium flex items-center gap-2"
+              >
+                <GitCompare size={16} />
+                Analyze Decks with Selected Cards →
+              </button>
+              <button
+                onClick={clearDeckAnalysisSelection}
+                className="px-4 py-2 bg-gray-500 text-white rounded-md hover:bg-gray-600 transition-colors font-medium"
+              >
+                Clear Selection
+              </button>
+            </div>
+          </div>
+          
+          <div className="flex flex-wrap gap-3">
+            {selectedCardsForDeckAnalysis.map((card, index) => (
+              <div key={card.card} className="flex items-center gap-2 bg-white px-3 py-2 rounded-md border border-purple-300">
+                <img 
+                  src={card.card_image} 
+                  alt={card.card}
+                  className="w-8 h-10 rounded"
+                />
+                <span className="font-medium text-purple-700">{card.card}</span>
+                <button
+                  onClick={() => handleCardSelectForDeckAnalysis(card)}
+                  className="text-red-500 hover:text-red-700 ml-2"
+                >
+                  ✕
+                </button>
+              </div>
+            ))}
+          </div>
+          
+          <p className="text-purple-600 text-sm mt-2">
+            Select up to 8 cards to find decks that contain all of them
+          </p>
+        </div>
+      )}
+
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold text-gray-800">
           Card Usage & Win Rates
@@ -434,7 +624,6 @@ export default function CardUsage() {
             } Selected`}
         </h1>
 
-        {/* Top N Filter */}
         {filteredData.length > 0 && (
           <select
             value={topN}
@@ -452,7 +641,6 @@ export default function CardUsage() {
         )}
       </div>
 
-      {/* Arena Selection */}
       <div className="mb-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
         <div className="mb-4 flex items-center justify-between">
           <h3 className="text-gray-800 font-semibold mb-3">
@@ -503,20 +691,47 @@ export default function CardUsage() {
         )}
       </div>
 
+      {topN < filteredData.length && (
+        <div className="mb-6 p-4 bg-blue-50 border-2 border-blue-300 rounded-lg shadow-sm">
+          <div className="flex items-center justify-center">
+            <span className="text-xl font-bold text-blue-800">
+              📊 Showing Top {topN} Cards by{" "}
+              <span className="text-blue-900 underline decoration-2">
+                {getSortKeyDisplayName(sortConfig.key)} 
+              </span>{" "}
+              ({sortConfig.direction === "desc" ? "Highest First" : "Lowest First"})
+            </span>
+          </div>
+          <p className="text-center text-blue-600 text-sm mt-2">
+            These are the {topN} cards with the {sortConfig.direction === "desc" ? "highest" : "lowest"} {getSortKeyDisplayName(sortConfig.key).toLowerCase()}
+          </p>
+        </div>
+      )}
+
       <div className="flex justify-center">
         <svg ref={scatterRef}></svg>
       </div>
 
       {filteredData.length > 0 && (
-        <div className="mt-6">
+        <div className="mt-6" ref={tableRef}>
           <div className="mb-4 flex justify-between items-center">
             <h2 className="text-xl font-bold text-gray-800">Card Details</h2>
             <div className="text-sm text-gray-600">
-              Showing {sortedData.length} of {filteredData.length} cards
-              {sortConfig.key && (
-                <span className="ml-2">
-                  (Sorted by {sortConfig.key.replace("_", " ")}{" "}
-                  {sortConfig.direction === "asc" ? "↑" : "↓"})
+              {topN < filteredData.length ? (
+                <span>
+                  Showing Top {topN} cards by{' '}
+                  <span className="font-semibold text-blue-600">
+                    {getSortKeyDisplayName(sortConfig.key)} {sortConfig.direction === "asc" ? "(Low to High)" : "(High to Low)"}
+                  </span>
+                </span>
+              ) : (
+                <span>
+                  Showing all {sortedData.length} cards
+                  {sortConfig.key && (
+                    <span className="ml-2">
+                      (Sorted by {getSortKeyDisplayName(sortConfig.key)} {sortConfig.direction === "asc" ? "↑" : "↓"})
+                    </span>
+                  )}
                 </span>
               )}
             </div>
@@ -526,61 +741,49 @@ export default function CardUsage() {
             <table className="table-auto w-full text-gray-800 border border-gray-300">
               <thead className="bg-gray-100">
                 <tr>
-                  <th className="px-4 py-2 border border-gray-300 w-16">
-                    Image
-                  </th>
-                  <th
-                    className="px-4 py-2 border border-gray-300 cursor-pointer hover:bg-gray-200 transition-colors"
-                    onClick={() => handleSort("card")}
-                  >
+                  <th className="px-4 py-2 border border-gray-300 w-16">Image</th>
+                  <th className="px-4 py-2 border border-gray-300 cursor-pointer hover:bg-gray-200 transition-colors" onClick={() => handleSort("card")}>
                     <div className="flex items-center justify-between">
                       <span>Card</span>
-                      <span className="text-xs">
-                        {getSortIndicator("card")}
-                      </span>
+                      <span className="text-xs">{getSortIndicator("card")}</span>
                     </div>
                   </th>
-                  <th
-                    className="px-4 py-2 border border-gray-300 cursor-pointer hover:bg-gray-200 transition-colors"
-                    onClick={() => handleSort("usage_rate")}
-                  >
+                  <th className="px-4 py-2 border border-gray-300 cursor-pointer hover:bg-gray-200 transition-colors" onClick={() => handleSort("usage_rate")}>
                     <div className="flex items-center justify-between">
                       <span>Use Rate (%)</span>
-                      <span className="text-xs">
-                        {getSortIndicator("usage_rate")}
-                      </span>
+                      <span className="text-xs">{getSortIndicator("usage_rate")}</span>
                     </div>
                   </th>
-                  <th
-                    className="px-4 py-2 border border-gray-300 cursor-pointer hover:bg-gray-200 transition-colors"
-                    onClick={() => handleSort("win_rate")}
-                  >
+                  <th className="px-4 py-2 border border-gray-300 cursor-pointer hover:bg-gray-200 transition-colors" onClick={() => handleSort("win_rate")}>
                     <div className="flex items-center justify-between">
                       <span>Win Rate (%)</span>
-                      <span className="text-xs">
-                        {getSortIndicator("win_rate")}
-                      </span>
+                      <span className="text-xs">{getSortIndicator("win_rate")}</span>
                     </div>
                   </th>
                   {selectedArenas.length > 0 && (
-                    <th
-                      className="px-4 py-2 border border-gray-300 cursor-pointer hover:bg-gray-200 transition-colors"
-                      onClick={() => handleSort("total_usage")}
-                    >
+                    <th className="px-4 py-2 border border-gray-300 cursor-pointer hover:bg-gray-200 transition-colors" onClick={() => handleSort("total_usage")}>
                       <div className="flex items-center justify-between">
                         <span>Total Usage</span>
-                        <span className="text-xs">
-                          {getSortIndicator("total_usage")}
-                        </span>
+                        <span className="text-xs">{getSortIndicator("total_usage")}</span>
                       </div>
                     </th>
                   )}
                   <th className="px-4 py-2 border border-gray-300">Detail</th>
+                  <th className="px-4 py-2 border border-gray-300">Compare</th>
+                  <th className="px-4 py-2 border border-gray-300">Analyze Decks</th>
                 </tr>
               </thead>
               <tbody>
                 {sortedData.map((card, index) => (
-                  <tr key={card.card || index} className="hover:bg-gray-50">
+                  <tr 
+                    key={card.card || index} 
+                    id={`card-row-${card.card}`}
+                    className={`hover:bg-gray-50 ${
+                      isCardSelectedForComparison(card) ? 'bg-red-50 border-l-4 border-l-red-500' : ''
+                    } ${
+                      isCardSelectedForDeckAnalysis(card) ? 'bg-purple-50 border-l-4 border-l-purple-500' : ''
+                    }`}
+                  >
                     <td className="border border-gray-300 px-2 py-2">
                       {card.card_image && (
                         <img
@@ -613,6 +816,31 @@ export default function CardUsage() {
                         className="bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded shadow transition-colors"
                       >
                         Details
+                      </button>
+                    </td>
+                    <td className="border border-gray-300 px-4 py-2 text-center">
+                      <button
+                        onClick={() => handleCardComparisonSelect(card)}
+                        className={`px-3 py-1 rounded shadow transition-colors ${
+                          isCardSelectedForComparison(card)
+                            ? 'bg-red-600 text-white hover:bg-red-700'
+                            : 'bg-blue-500 text-white hover:bg-blue-600'
+                        }`}
+                      >
+                        {isCardSelectedForComparison(card) ? 'Selected ✓' : 'Compare'}
+                      </button>
+                    </td>
+                    <td className="border border-gray-300 px-4 py-2 text-center">
+                      <button
+                        onClick={() => handleCardSelectForDeckAnalysis(card)}
+                        className={`px-3 py-1 rounded shadow transition-colors ${
+                          isCardSelectedForDeckAnalysis(card)
+                            ? 'bg-purple-600 text-white hover:bg-purple-700'
+                            : 'bg-indigo-500 text-white hover:bg-indigo-600'
+                        }`}
+                        disabled={selectedCardsForDeckAnalysis.length >= 8 && !isCardSelectedForDeckAnalysis(card)}
+                      >
+                        {isCardSelectedForDeckAnalysis(card) ? 'Selected ✓' : 'Add to Deck Analysis'}
                       </button>
                     </td>
                   </tr>
@@ -685,24 +913,12 @@ export default function CardUsage() {
                     <table className="table-auto w-full text-sm border border-gray-300">
                       <thead className="bg-gray-100">
                         <tr>
-                          <th className="px-3 py-1 border border-gray-300">
-                            Arena
-                          </th>
-                          <th className="px-3 py-1 border border-gray-300">
-                            Usage
-                          </th>
-                          <th className="px-3 py-1 border border-gray-300">
-                            Wins
-                          </th>
-                          <th className="px-3 py-1 border border-gray-300">
-                            Usage Rate
-                          </th>
-                          <th className="px-3 py-1 border border-gray-300">
-                            Win Rate
-                          </th>
-                          <th className="px-3 py-1 border border-gray-300">
-                            Total Decks
-                          </th>
+                          <th className="px-3 py-1 border border-gray-300">Arena</th>
+                          <th className="px-3 py-1 border border-gray-300">Usage</th>
+                          <th className="px-3 py-1 border border-gray-300">Wins</th>
+                          <th className="px-3 py-1 border border-gray-300">Usage Rate</th>
+                          <th className="px-3 py-1 border border-gray-300">Win Rate</th>
+                          <th className="px-3 py-1 border border-gray-300">Total Decks</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -776,7 +992,6 @@ function BarChart({ card }) {
       .range([height, 0])
       .nice();
 
-    // Add bars
     svg
       .append("g")
       .selectAll("rect")
@@ -790,7 +1005,6 @@ function BarChart({ card }) {
       .attr("stroke", "#333")
       .attr("stroke-width", 1);
 
-    // Add x-axis
     svg
       .append("g")
       .attr("transform", `translate(0,${height})`)
@@ -798,14 +1012,12 @@ function BarChart({ card }) {
       .attr("color", "#333")
       .style("font-size", "12px");
 
-    // Add y-axis
     svg
       .append("g")
       .call(d3.axisLeft(y).tickFormat((d) => `${d}%`))
       .attr("color", "#333")
       .style("font-size", "12px");
 
-    // Add value labels on top of bars
     svg
       .append("g")
       .selectAll("text")
@@ -819,7 +1031,6 @@ function BarChart({ card }) {
       .style("font-weight", "bold")
       .style("font-size", "12px");
 
-    // Add y-axis label
     svg
       .append("text")
       .attr("text-anchor", "middle")

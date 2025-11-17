@@ -1,10 +1,11 @@
-// src/pages/CardComparison.jsx
 import { useEffect, useRef, useState, useMemo, useCallback } from "react";
+import { useSearchParams } from "react-router-dom";
 import * as d3 from "d3";
 import useClashData from "../hooks/useClashData";
 import elixirIcon from "../assets/Elixir.png";
 
 export default function CardComparison() {
+  const [searchParams] = useSearchParams();
   const { data: cardData, loading, error } = useClashData("cardDetails");
   const ref = useRef();
   const [selectedType, setSelectedType] = useState("all");
@@ -13,7 +14,6 @@ export default function CardComparison() {
   const [availableCards, setAvailableCards] = useState([]);
   const [chartType] = useState("radar");
 
-  // === Data normalization & helpers ===
   const validCardData = useMemo(
     () =>
       cardData && Array.isArray(cardData)
@@ -44,6 +44,21 @@ export default function CardComparison() {
   }, [validCardData, selectedType]);
 
   useEffect(() => {
+    const card1FromUrl = searchParams.get('card1');
+    const card2FromUrl = searchParams.get('card2');
+    
+    if (card1FromUrl && card2FromUrl && availableCards.length > 0) {
+      const foundCard1 = availableCards.find(card => card.name === card1FromUrl);
+      const foundCard2 = availableCards.find(card => card.name === card2FromUrl);
+      
+      if (foundCard1 && foundCard2) {
+        setCard1(card1FromUrl);
+        setCard2(card2FromUrl);
+      }
+    }
+  }, [searchParams, availableCards]);
+
+  useEffect(() => {
     if (card1 && !availableCards.find((c) => c.name === card1)) setCard1("");
     if (card2 && !availableCards.find((c) => c.name === card2)) setCard2("");
   }, [availableCards, card1, card2]);
@@ -66,7 +81,6 @@ export default function CardComparison() {
     });
   }, [selectedCard1, selectedCard2]);
 
-  // === Radar chart data prep ===
   const prepareRadarData = useCallback(() => {
     if (!selectedCard1 || !selectedCard2) return [];
 
@@ -159,14 +173,10 @@ export default function CardComparison() {
     [getAllCommonFields]
   );
 
-  // === Radar chart rendering (fixed alignment) ===
-  // === Radar chart rendering (lines go directly to points) ===
-  // === Radar chart rendering (no numbers, with tooltips) ===
   const createRadarChart = useCallback(
     (radarDataParam) => {
       if (!ref.current) return;
 
-      // clear
       d3.select(ref.current).selectAll("*").remove();
 
       if (!radarDataParam || radarDataParam.length === 0) {
@@ -187,7 +197,6 @@ export default function CardComparison() {
         return;
       }
 
-      // layout
       const width = 900;
       const height = 700;
       const margin = { top: 80, right: 80, bottom: 80, left: 80 };
@@ -208,7 +217,6 @@ export default function CardComparison() {
           `translate(${margin.left + innerW / 2}, ${margin.top + innerH / 2})`
         );
 
-      // angles
       const N = radarDataParam.length;
       const angleSlice = (2 * Math.PI) / N;
       const axes = radarDataParam.map((d, i) => ({
@@ -216,12 +224,9 @@ export default function CardComparison() {
         angle: i * angleSlice - Math.PI / 2,
       }));
 
-      // single radial scale for consistency
       const rScale = d3.scaleLinear().domain([0, 1]).range([0, radius]);
 
-      const dotRadiusPx = 6; // Slightly larger for better hover
-
-      // grid levels - REMOVED number labels
+      const dotRadiusPx = 6; 
       const gridLevels = 5;
       for (let level = 1; level <= gridLevels; level++) {
         const r = (radius * level) / gridLevels;
@@ -233,10 +238,8 @@ export default function CardComparison() {
           .attr("stroke-width", 0.5)
           .attr("stroke-dasharray", "2,2");
 
-        // Removed the number labels from grid circles
       }
 
-      // axes lines and labels (keeping field names)
       axes.forEach((a) => {
         const x = Math.cos(a.angle) * radius;
         const y = Math.sin(a.angle) * radius;
@@ -260,10 +263,8 @@ export default function CardComparison() {
           .attr("font-weight", "700")
           .text(a.field.replace(/_/g, " ").toUpperCase());
 
-        // REMOVED the value labels that were showing displayVal1 and displayVal2
       });
 
-      // Calculate point coordinates for both cards
       const card1Points = axes.map((a, i) => ({
         x: Math.cos(a.angle) * rScale(a.normVal1),
         y: Math.sin(a.angle) * rScale(a.normVal1),
@@ -282,18 +283,15 @@ export default function CardComparison() {
         color: "#DC2626",
       }));
 
-      // Create line data (arrays of [x, y] coordinates)
       const card1LineData = card1Points.map((p) => [p.x, p.y]);
       const card2LineData = card2Points.map((p) => [p.x, p.y]);
 
-      // Create straight line generator (not radial)
       const lineGenerator = d3
         .line()
         .x((d) => d[0])
         .y((d) => d[1])
         .curve(d3.curveLinearClosed);
 
-      // Draw paths as straight lines between points
       svg
         .append("path")
         .datum(card1LineData)
@@ -314,7 +312,6 @@ export default function CardComparison() {
         .attr("stroke-linejoin", "round")
         .attr("stroke-linecap", "round");
 
-      // Create tooltip
       const tooltip = d3
         .select("body")
         .append("div")
@@ -330,7 +327,6 @@ export default function CardComparison() {
         .style("z-index", 1000)
         .style("border", "1px solid #4B5563");
 
-      // Draw points with hover interactions
       svg
         .selectAll(".card1-point")
         .data(card1Points)
@@ -417,7 +413,6 @@ export default function CardComparison() {
             .attr("stroke-width", 1.5);
         });
 
-      // center title
       svg
         .append("text")
         .attr("x", 0)
@@ -428,7 +423,6 @@ export default function CardComparison() {
         .attr("font-weight", "700")
         .text("All Common Stats");
 
-      // legend
       const legend = svg
         .append("g")
         .attr("transform", `translate(${-radius - 20}, ${-radius - 50})`);
@@ -479,17 +473,20 @@ export default function CardComparison() {
         .attr("font-size", "10px")
         .text(`Showing ${axes.length} common properties`);
 
-      // Clean up tooltip when component unmounts
       return () => {
         tooltip.remove();
       };
     },
     [selectedCard1, selectedCard2]
   );
+
   useEffect(() => {
     if (chartType !== "radar") return;
     createRadarChart(radarData);
   }, [radarData, chartType, createRadarChart]);
+
+  const card1FromUrl = searchParams.get('card1');
+  const card2FromUrl = searchParams.get('card2');
 
   if (loading) return <div className="text-gray-700">Loading card data...</div>;
   if (error) return <div className="text-red-600">Error: {error}</div>;
@@ -499,6 +496,8 @@ export default function CardComparison() {
       <h1 className="text-2xl font-bold text-gray-900 mb-6">
         Card Comparison - Radar Chart
       </h1>
+
+   
 
       <div className="text-sm text-gray-600 mb-4">
         Loaded {validCardData.length} cards, {availableCards.length} after
@@ -739,7 +738,15 @@ export default function CardComparison() {
           </div>
         ) : (
           <div className="text-center text-gray-600 py-12">
-            Please select two different cards to compare
+            {card1FromUrl || card2FromUrl ? (
+              <div>
+               
+               "Please select two different cards to compare"
+               
+              </div>
+            ) : (
+              "Please select two different cards to compare"
+            )}
           </div>
         )}
       </div>

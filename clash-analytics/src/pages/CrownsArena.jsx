@@ -1,9 +1,11 @@
-// src/pages/CrownsArena.jsx
 import { useEffect, useRef, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import * as d3 from "d3";
 import useClashData from "../hooks/useClashData";
 
 export default function CrownsArena() {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { data, loading, error } = useClashData("crownsummary");
   const ref = useRef();
   const [selectedArenas, setSelectedArenas] = useState([]);
@@ -11,14 +13,11 @@ export default function CrownsArena() {
   const [showFilters, setShowFilters] = useState(false);
   const [arenaNameMap, setArenaNameMap] = useState({});
 
-  // Initialize arenas when data loads
   useEffect(() => {
     if (!data || !data.length) return;
 
-    // Get all unique arenas and create sequential names
     const uniqueArenas = [...new Set(data.map(d => d.arena))].sort((a, b) => a - b);
     
-    // Create mapping from original IDs to sequential names
     const nameMapping = {};
     const sequentialArenas = uniqueArenas.map((arenaId, index) => {
       const sequentialName = `Arena ${index + 1}`;
@@ -29,18 +28,28 @@ export default function CrownsArena() {
     setArenaNameMap(nameMapping);
     setAllArenas(sequentialArenas);
     
-    // Initialize selected arenas with all arenas if empty
-    if (selectedArenas.length === 0) {
+    const arenaFromUrl = searchParams.get('arena');
+    
+    if (arenaFromUrl && sequentialArenas.includes(arenaFromUrl)) {
+      setSelectedArenas([arenaFromUrl]);
+      setShowFilters(true); 
+    } else if (selectedArenas.length === 0) {
       setSelectedArenas(sequentialArenas);
     }
-  }, [data]);
+  }, [data, searchParams]);
+
+  const handleCircleClick = (arenaId, arenaName) => {
+    navigate(`/arena-stats?arena=${encodeURIComponent(arenaName)}`);
+  };
+
+  const handleBarClick = (arenaName) => {
+    navigate(`/arena-stats?arena=${encodeURIComponent(arenaName)}`);
+  };
 
   useEffect(() => {
     if (!data.length || selectedArenas.length === 0 || Object.keys(arenaNameMap).length === 0) {
-      // Clear chart if no data or no selected arenas
       d3.select(ref.current).selectAll("*").remove();
       
-      // Show message when no arenas are selected
       if (selectedArenas.length === 0 && data && data.length) {
         const svg = d3.select(ref.current)
           .attr("width", 1200)
@@ -68,21 +77,17 @@ export default function CrownsArena() {
       .append("g")
       .attr("transform", `translate(${margin.left},${margin.top})`);
 
-    // Create reverse mapping from sequential name to original ID
     const reverseNameMap = {};
     Object.keys(arenaNameMap).forEach(originalId => {
       reverseNameMap[arenaNameMap[originalId]] = originalId;
     });
 
-    // Filter data based on selected arenas (using original IDs)
     const filteredData = data.filter(d => 
       selectedArenas.includes(arenaNameMap[d.arena])
     );
 
-    // Criar array ordenada de arenas para o eixo X
     const sortedArenas = [...new Set(filteredData.map(d => d.arena))].sort();
     
-    // Criar escala de ponto para o eixo X com nomes sequenciais
     const x = d3.scalePoint()
       .domain(sortedArenas.map(arenaId => arenaNameMap[arenaId]))
       .range([0, width])
@@ -92,7 +97,6 @@ export default function CrownsArena() {
       .domain([0, 100])
       .range([height, 0]);
 
-    // Add grid lines
     svg.append("g")
       .attr("class", "grid")
       .attr("transform", `translate(0,${height})`)
@@ -114,7 +118,6 @@ export default function CrownsArena() {
       .style("opacity", 0.3)
       .style("stroke", "#e5e7eb");
 
-    // Prepare data for line chart
     const crownTypes = ['crown_1_percentage', 'crown_2_percentage', 'crown_3_percentage'];
     const crownLabels = {
       'crown_1_percentage': '1-Crown Games',
@@ -122,18 +125,16 @@ export default function CrownsArena() {
       'crown_3_percentage': '3-Crown Games'
     };
     const crownColors = {
-      'crown_1_percentage': '#3b82f6', // blue
-      'crown_2_percentage': '#10b981', // green
-      'crown_3_percentage': '#ef4444'  // red
+      'crown_1_percentage': '#3b82f6', 
+      'crown_2_percentage': '#10b981', 
+      'crown_3_percentage': '#ef4444'  
     };
 
-    // Create line generators for each crown type
     const line = d3.line()
       .x(d => x(arenaNameMap[d.arena]))
       .y(d => y(d.value))
       .curve(d3.curveMonotoneX);
 
-    // Draw lines for each crown type
     crownTypes.forEach(crownType => {
       const crownData = filteredData.map(d => ({
         arena: d.arena,
@@ -147,7 +148,6 @@ export default function CrownsArena() {
         .attr("stroke-width", 3)
         .attr("d", line);
 
-      // Add circles for data points with proper event handling
       svg.selectAll(`.dot-${crownType}`)
         .data(crownData)
         .enter()
@@ -160,15 +160,15 @@ export default function CrownsArena() {
         .attr("stroke", "white")
         .attr("stroke-width", 2)
         .style("cursor", "pointer")
+        .style("transition", "all 0.2s ease")
         .on("mouseover", function(event, d) {
-          // Highlight the circle
           d3.select(this)
             .transition()
             .duration(200)
             .attr("r", 10)
-            .attr("stroke-width", 3);
+            .attr("stroke-width", 3)
+            .style("filter", "drop-shadow(0 0 4px rgba(0,0,0,0.3))");
 
-          // Show tooltip
           const tooltip = d3.select("#crowns-tooltip");
           tooltip
             .style("opacity", 1)
@@ -178,29 +178,30 @@ export default function CrownsArena() {
                 <div class="w-3 h-3 rounded-full mr-2" style="background-color: ${crownColors[crownType]}"></div>
                 <span>${crownLabels[crownType]}: <span class="font-medium">${d.value.toFixed(1)}%</span></span>
               </div>
+              <div class="text-xs text-blue-400 mt-1">Click to view arena statistics →</div>
             `)
             .style("left", `${event.pageX + 15}px`)
             .style("top", `${event.pageY - 70}px`);
         })
         .on("mouseout", function() {
-          // Restore circle appearance
           d3.select(this)
             .transition()
             .duration(200)
             .attr("r", 6)
-            .attr("stroke-width", 2);
+            .attr("stroke-width", 2)
+            .style("filter", "none");
 
-          // Hide tooltip
           d3.select("#crowns-tooltip").style("opacity", 0);
+        })
+        .on("click", function(event, d) {
+          handleCircleClick(d.arena, arenaNameMap[d.arena]);
         });
     });
 
-    // Add X-axis with better label positioning
     const xAxis = svg.append("g")
       .attr("transform", `translate(0,${height})`)
       .call(d3.axisBottom(x));
 
-    // Style X-axis labels
     xAxis.selectAll("text")
       .attr("transform", "rotate(-45)")
       .style("text-anchor", "end")
@@ -209,13 +210,11 @@ export default function CrownsArena() {
       .attr("dx", "-0.8em")
       .attr("dy", "0.8em");
 
-    // Add Y-axis
     svg.append("g")
       .call(d3.axisLeft(y).ticks(10).tickFormat(d => `${d}%`))
       .style("font-size", "11px")
       .style("font-weight", "500");
 
-    // Y-axis label with better positioning
     svg.append("text")
       .attr("transform", "rotate(-90)")
       .attr("y", -70)
@@ -226,7 +225,6 @@ export default function CrownsArena() {
       .style("font-weight", "600")
       .text("Percentage of Games (%)");
 
-    // X-axis label with better positioning
     svg.append("text")
       .attr("x", width / 2)
       .attr("y", height + 100)
@@ -236,7 +234,6 @@ export default function CrownsArena() {
       .style("font-weight", "600")
       .text("Arena Levels");
 
-    // Title + subtitle with better positioning
     svg.append("text")
       .attr("x", width / 2)
       .attr("y", -40)
@@ -254,7 +251,6 @@ export default function CrownsArena() {
       .style("fill", "#6b7280")
       .text("Percentage of games ending with 1, 2, or 3 crown differences");
 
-    // Add legend with better positioning
     const legend = svg.append("g")
       .attr("transform", `translate(${width - 200}, -60)`);
 
@@ -279,7 +275,6 @@ export default function CrownsArena() {
 
   }, [data, selectedArenas, arenaNameMap]);
 
-  // Filter handlers
   const handleSelectAll = () => {
     setSelectedArenas([...allArenas]);
   };
@@ -322,7 +317,6 @@ export default function CrownsArena() {
 
   return (
     <div className="bg-white rounded-lg p-6 shadow-lg">
-      {/* Tooltip */}
       <div
         id="crowns-tooltip"
         className="fixed opacity-0 bg-gray-900 text-white px-3 py-2 rounded-lg text-sm pointer-events-none transition-opacity duration-200 shadow-lg z-50 min-w-[160px]"
@@ -333,9 +327,25 @@ export default function CrownsArena() {
         <p className="text-gray-600">
           Analysis of crown difference distribution across different arena levels
         </p>
+        <p className="text-sm text-blue-600 mt-2">
+          💡 Click on any data point to view detailed statistics for that arena
+        </p>
+        {searchParams.get('arena') && (
+          <p className="text-sm text-green-600 mt-1">
+            🎯 Currently viewing: <strong>{searchParams.get('arena')}</strong>
+            <button
+              onClick={() => {
+                setSelectedArenas([...allArenas]);
+                navigate('/crowns-arena');
+              }}
+              className="ml-2 px-2 py-1 text-xs bg-gray-200 text-gray-700 rounded hover:bg-gray-300 transition-colors"
+            >
+              Show All Arenas
+            </button>
+          </p>
+        )}
       </div>
 
-      {/* Arena Filter Accordion */}
       <div className="mb-6 border border-gray-200 rounded-lg">
         <button
           onClick={() => setShowFilters(!showFilters)}
@@ -400,14 +410,13 @@ export default function CrownsArena() {
         )}
       </div>
 
-      {/* Chart */}
       <div className="flex justify-center overflow-x-auto">
         <svg ref={ref}></svg>
       </div>
 
       <div className="mt-6 text-sm text-gray-500 text-center">
         <p>
-          Hover over data points to see exact percentages | Arenas ordered numerically
+          Hover over data points to see exact percentages | Click to view arena statistics | Arenas ordered numerically
         </p>
       </div>
     </div>

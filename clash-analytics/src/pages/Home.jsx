@@ -1,4 +1,3 @@
-// src/pages/Home.jsx
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 
@@ -67,7 +66,6 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-blue-900 to-purple-900 text-white">
-      {/* Hero Section */}
       <div className="relative overflow-hidden">
         <div className="absolute inset-0 bg-black/40 z-0"></div>
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-blue-900/50 via-transparent to-transparent z-0"></div>
@@ -85,7 +83,6 @@ export default function Home() {
               </span>
             </p>
 
-            {/* Animated Stats */}
             <div className="flex justify-center items-center gap-8 mb-12">
               {stats.map((stat, index) => (
                 <div
@@ -123,12 +120,10 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Animated Background Elements */}
         <div className="absolute top-1/4 left-1/4 w-64 h-64 bg-blue-500/10 rounded-full blur-3xl animate-pulse"></div>
         <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-purple-500/10 rounded-full blur-3xl animate-pulse delay-1000"></div>
       </div>
 
-      {/* Features Section */}
       <div className="relative z-10 container mx-auto px-6 py-20">
         <div className="text-center mb-16">
           <h2 className="text-4xl md:text-5xl font-bold mb-4">
@@ -150,7 +145,6 @@ export default function Home() {
               to={feature.path}
               className="group relative bg-white/5 backdrop-blur-sm border border-white/10 rounded-2xl p-6 hover:bg-white/10 hover:border-white/20 transform hover:scale-105 transition-all duration-500 hover:shadow-2xl"
             >
-              {/* Gradient Border Effect */}
               <div
                 className={`absolute inset-0 bg-gradient-to-r ${feature.gradient} rounded-2xl opacity-0 group-hover:opacity-10 transition-opacity duration-500`}
               ></div>
@@ -178,7 +172,6 @@ export default function Home() {
 
       </div>
 
-      {/* Footer */}
       <footer className="relative z-10 border-t border-white/10 bg-black/20 backdrop-blur-sm">
         <div className="container mx-auto px-6 py-8">
           <div className="mb-8 text-center">
