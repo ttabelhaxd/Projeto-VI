@@ -24,5 +24,4 @@ dist-ssr
 *.sw?
 
 /data/Battles*
-/data/processed/*
 /venv/

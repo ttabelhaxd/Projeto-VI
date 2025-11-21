@@ -1,0 +1,29 @@
+[
+  {
+    "crown_difference": 1,
+    "total_matches": 787252,
+    "percentage_of_all_games": 71.18,
+    "games_won_by_higher_crowns": 787252,
+    "avg_duration_seconds": 195.0,
+    "avg_winner_trophies": 4981.4,
+    "avg_loser_trophies": 4980.9
+  },
+  {
+    "crown_difference": 2,
+    "total_matches": 130038,
+    "percentage_of_all_games": 11.76,
+    "games_won_by_higher_crowns": 130038,
+    "avg_duration_seconds": 271.5,
+    "avg_winner_trophies": 4673.6,
+    "avg_loser_trophies": 4672.8
+  },
+  {
+    "crown_difference": 3,
+    "total_matches": 188653,
+    "percentage_of_all_games": 17.06,
+    "games_won_by_higher_crowns": 188653,
+    "avg_duration_seconds": 255.0,
+    "avg_winner_trophies": 4542.6,
+    "avg_loser_trophies": 4541.8
+  }
+]
