@@ -27,7 +27,7 @@ This project is focused on analyzing and visualizing data from the mobile game C
 
 This project uses data from clash royale api and the full dataset used to generate the processed data can be found at: [Kaggle](https://www.kaggle.com/datasets/bwandowando/clash-royale-season-18-dec-0320-dataset)
 
-Also we created an additional dataset with processed data that can be found at: /data/processed/[clash_royale_processed.csv](clash-analytics/data/CardMasterListSeason18_12082020.xls)
+Also we created an additional dataset with processed data that can be found at: /data/processed/[CardMasterListSeason18_12082020.xls](clash-analytics/data/CardMasterListSeason18_12082020.xls)
 
 ## Generation of Processed Data
 To generate the processed jsons from the raw data, follow these steps:
