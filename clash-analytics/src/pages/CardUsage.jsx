@@ -71,6 +71,38 @@ export default function CardUsage() {
     }
   }, [cardData, topN]);
 
+  const scrollToChartAndHighlight = (card) => {
+    if (scatterRef.current) {
+      scatterRef.current.scrollIntoView({ 
+        behavior: "smooth", 
+        block: "center" 
+      });
+    }
+
+    const cardName = card.card.replace(/\s+/g, '-');
+    const circle = d3.select(`circle[data-card="${cardName}"]`);
+    
+    if (!circle.empty()) {
+      circle
+        .transition()
+        .duration(300)
+        .attr("r", 12)
+        .attr("stroke", "#FF0000")
+        .attr("stroke-width", 3)
+        .style("opacity", 1);
+
+      setTimeout(() => {
+        circle
+          .transition()
+          .duration(1000)
+          .attr("r", 6)
+          .attr("stroke", "#333")
+          .attr("stroke-width", 1)
+          .style("opacity", (d) => (isCardSelectedForComparison(d) || isCardSelectedForDeckAnalysis(d)) ? 1 : 0.7);
+      }, 1500);
+    }
+  };
+
   const getFilteredData = () => {
     if (selectedArenas.length === 0) {
       return cardData;
@@ -352,6 +384,7 @@ export default function CardUsage() {
       .selectAll("circle")
       .data(sortedData)
       .join("circle")
+      .attr("data-card", (d) => d.card.replace(/\s+/g, '-')) 
       .attr("cx", (d) => x(d.usage_rate))
       .attr("cy", (d) => y(d.win_rate))
       .attr("r", 6)
@@ -778,11 +811,17 @@ export default function CardUsage() {
                   <tr 
                     key={card.card || index} 
                     id={`card-row-${card.card}`}
-                    className={`hover:bg-gray-50 ${
+                    className={`hover:bg-gray-50 cursor-pointer ${
                       isCardSelectedForComparison(card) ? 'bg-red-50 border-l-4 border-l-red-500' : ''
                     } ${
                       isCardSelectedForDeckAnalysis(card) ? 'bg-purple-50 border-l-4 border-l-purple-500' : ''
                     }`}
+                    onClick={(e) => {
+                      if (e.target.tagName === 'BUTTON' || e.target.closest('button')) {
+                        return;
+                      }
+                      scrollToChartAndHighlight(card);
+                    }}
                   >
                     <td className="border border-gray-300 px-2 py-2">
                       {card.card_image && (
